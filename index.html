@@ -1506,13 +1506,13 @@ const hqSel=$("#hq");
 function hqUrl(text,chunked){
   if(!aud.man||aud.v==="off")return null;
   const id=aud.man[text];
-  const lid=(linkOn&&!chunked)?((id&&/^b\d+$/.test(id))?id:((aud.v==="f"||LK_M)?(LKM[text]||null):null)):null;
+  const lid=(linkOn&&!chunked&&aud.v!=="g")?((id&&/^b\d+$/.test(id))?id:((aud.v==="f"||LK_M)?(LKM[text]||null):null)):null;
   if(lid)return "audio/"+aud.v+"l/"+lid+".mp3";
   return id?("audio/"+aud.v+(chunked?"c":"")+"/"+id+".mp3"):null;
 }
 function buildHqSel(){
-  hqSel.innerHTML=(aud.man?'<option value="f">🎙 고품질 여성</option><option value="m">🎙 고품질 남성</option>':'')+'<option value="off">기기 음성</option>';
-  aud.v=!aud.man?"off":(aud.pref==="m"||aud.pref==="off"?aud.pref:"f");
+  hqSel.innerHTML=(aud.man?'<option value="f">🎙 고품질 여성</option><option value="m">🎙 고품질 남성</option><option value="g">🎙 구글 음성 (Neural2 여성)</option>':'')+'<option value="off">기기 음성</option>';
+  aud.v=!aud.man?"off":(aud.pref==="m"||aud.pref==="g"||aud.pref==="off"?aud.pref:"f");
   hqSel.value=aud.v;
   voiceSel.classList.toggle("hidden",aud.v!=="off");
 }
