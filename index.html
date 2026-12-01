@@ -1298,7 +1298,15 @@ function cvLabel(card){const b=card.querySelector(".cvBtn");if(b)b.textContent=c
 function toggleCover(i){const c=document.getElementById("c"+i);if(!c)return;c.classList.toggle("cover");cvLabel(c)}
 function setHideBtn(){$("#hideBtn").textContent=hideEn?"🙈 영어가림":"👁 영어보임"}
 function applyCover(){document.querySelectorAll('#view .card[id^="c"]').forEach(c=>{c.classList.toggle("cover",hideEn);cvLabel(c)});void document.body.offsetHeight}
-$("#hideBtn").onclick=()=>{hideEn=!hideEn;store.set("hideEn",hideEn);setHideBtn();applyCover()};
+function nowIdx(){try{if(bg.run)return bg.mode==="list"?bg.nowI:bg.one;if(loop.run)return loop.cur}catch(e){}return null}
+$("#hideBtn").onclick=()=>{
+  /* 가리기를 눌러도 보던 문장(재생 중이면 재생 문장) 자리 그대로 유지 */
+  const cs=[...document.querySelectorAll('#view .card[id^="c"]')];const ni=nowIdx();const top=(typeof hdrH==="function"?hdrH():0);
+  let a=ni!=null?document.getElementById("c"+ni):null;
+  if(!a||a.getBoundingClientRect().bottom<top||a.getBoundingClientRect().top>innerHeight)a=cs.find(c=>c.getBoundingClientRect().bottom>top+4);
+  const y0=a?a.getBoundingClientRect().top:0;
+  hideEn=!hideEn;store.set("hideEn",hideEn);setHideBtn();applyCover();
+  if(a){const fix=()=>{const d=a.getBoundingClientRect().top-y0;if(Math.abs(d)>1)window.scrollTo({top:window.scrollY+d,behavior:"instant"})};fix();requestAnimationFrame(fix);setTimeout(fix,150)}};
 function renderStudy(){
   if(typeof loop!=="undefined")stopLoop();
   if(tab===1&&SHEETS[curSheet].swap){renderSwap();return}
@@ -1554,10 +1562,14 @@ function dimOpen(){
   if(!o){
     o=document.createElement("div");o.id="dimOv";
     o.style.cssText="position:fixed;inset:0;background:#000;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;color:#555;font-size:15px;line-height:1.6";
-    o.innerHTML='<div id="dimTxt" style="max-width:90%"></div><div id="dimHint" style="margin-top:18px;font-size:13px;color:#444">화면을 두 번 톡톡 누르면 돌아가요 · 소리는 계속 재생돼요</div>';
+    o.innerHTML='<div id="dimEn" style="max-width:92%;color:#b8b8b8;font-size:26px;line-height:1.4;font-weight:600"></div><div id="dimKo" style="max-width:92%;margin-top:12px;color:#666;font-size:16px;line-height:1.5"></div><div id="dimTxt" style="max-width:90%;margin-top:24px"></div><div id="dimHint" style="margin-top:18px;font-size:13px;color:#444">화면을 두 번 톡톡 누르면 돌아가요 · 소리는 계속 재생돼요</div>';
     let lt=0;o.onclick=()=>{const n=Date.now();if(n-lt<700){lt=0;dimClose()}else{lt=n;const h=document.getElementById("dimHint");if(h){h.textContent="한 번 더 누르면 풀려요";setTimeout(()=>{h.textContent="화면을 두 번 톡톡 누르면 돌아가요 · 소리는 계속 재생돼요"},900)}}};document.body.appendChild(o);
   }
   o.style.display="flex";dimOn=true;
+  /* 절전 화면에서도 지금 나오는 문장은 계속 보이게 */
+  const upd=()=>{if(!dimOn){clearInterval(window.__dimT);return}const i=nowIdx(),d=i==null?null:((bg.run&&bg.data)?bg.data[i]:D[i]);const e=document.getElementById("dimEn"),k=document.getElementById("dimKo");
+    if(e)e.textContent=d?d[1]:"";if(k)k.textContent=d?(d[2]||""):""};
+  upd();clearInterval(window.__dimT);window.__dimT=setInterval(upd,400);
   const t=document.getElementById("bgStat");document.getElementById("dimTxt").textContent=(t&&t.textContent)||"재생 중이 아니에요. 🎧 시작을 먼저 눌러 주세요.";
   lockScreen();
   try{const r=document.documentElement.requestFullscreen;if(r)r.call(document.documentElement).catch(()=>{})}catch(e){}
@@ -1702,6 +1714,7 @@ function bgProgress(c){
   const n=c.startCount+idx+1,i=c.segs[idx].i;
   bg.played=n;
   try{const k=c.startCount+idx;if(bg.lastK!==k){bg.lastK=k;const tx=bg.data[i][1];bg.sc=bg.sc||{};bg.sc[tx]=(bg.sc[tx]||0)+1;if(bg.sc[tx]===Math.max(1,Math.min(3,bg.rep||3))){rvMark(tx);rvCount()}}}catch(e){}
+  if(bg.lastMI!==i){bg.lastMI=i;try{if("mediaSession" in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:bg.data[i][1],artist:"",album:""})}catch(e){}}
   bg.nowI=i;if(bg.mode==="list"&&bg.data===D){const _b="bm_"+SHEETS[curSheet].id;if(store.get(_b,null)!==i){store.set(_b,i);store.set("bmU_"+SHEETS[curSheet].id,Date.now())}}try{rvLbl();followNow()}catch(e){}
   const d=bg.data[i];
   const ekt=((typeof showEk==="undefined"||showEk)&&EK[d[1]])?"  👉 "+EK[d[1]].replace(/[\[\]]/g,"").replace(/\s*→\s*/g,"  ·  "):"";
@@ -1725,7 +1738,7 @@ function playChunk(c){
 function bgMedia(title){
   if(!("mediaSession" in navigator))return;
   try{
-    navigator.mediaSession.metadata=new MediaMetadata({title:title,artist:"1형식 영어 연습"});
+    navigator.mediaSession.metadata=new MediaMetadata({title:title,artist:"",album:""});
     navigator.mediaSession.setActionHandler("play",()=>{bgPauseSet(false)});
     navigator.mediaSession.setActionHandler("pause",()=>{bgPauseSet(true)});
     navigator.mediaSession.setActionHandler("previoustrack",()=>{bgSkip(-1)});
@@ -1756,7 +1769,7 @@ async function startBg(mode,i,from){lastFollowI=-1;followPz=false;try{pzLbl()}ca
   bgSet("🎧 음성 준비 중…");
   if(mode==="one")setRc(i,"🎧 음성 준비 중…");
   try{bgEl.src=SILENT_WAV;bgEl.play().catch(()=>{})}catch(e){}
-  bgMedia(mode==="one"?data[i][1]:SHEETS[curSheet].name+" 반복 듣기");
+  bg.lastMI=null;bgMedia(mode==="one"?data[i][1]:SHEETS[curSheet].name+" 반복 듣기");
   try{
     const useMp3=bg.mode==="one"?!!hqAny(data[i][1]):items.every(k=>!!hqAny(data[k][1]));
     const build=useMp3?buildMp3:buildChunk;

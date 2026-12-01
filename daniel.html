@@ -11,7 +11,7 @@
 body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 .wrap{max-width:520px;margin:0 auto;padding:16px 16px 140px}
-.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.pin{position:sticky;top:0;z-index:5;background:var(--bg);margin:-16px -16px 0;padding:12px 16px 12px;max-height:70vh;overflow-y:auto}
 .ttl{font-size:17px;font-weight:600}.sub{font-size:12px;color:var(--tx3);margin-top:2px}
 .ibtn{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--tx2)}
 .ibtn:active{background:var(--soft)}
@@ -67,7 +67,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 .status{text-align:center;font-size:12px;color:var(--acc);height:16px;margin-bottom:4px}
 svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .play svg{width:26px;height:26px;fill:currentColor;stroke:none}
-#sleep{position:fixed;inset:0;background:#000;z-index:9;display:none;align-items:center;justify-content:center;color:#444;font-size:13px}
+#sleep{position:fixed;inset:0;background:#000;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;color:#444;font-size:13px}#slEn{color:#b8b8b8;font-size:26px;line-height:1.4;font-weight:600;max-width:600px}#slKr{color:#666;font-size:16px;line-height:1.5;margin-top:12px;max-width:600px}#slHint{margin-top:28px}
 .load{margin:10px 0;padding:14px;border:1px dashed var(--line);border-radius:12px;font-size:13px;color:var(--tx2);display:none}
 
 .home{padding-bottom:40px}
@@ -98,7 +98,7 @@ svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke
 body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 .wrap{max-width:520px;margin:0 auto;padding:16px 16px 140px}
-.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.pin{position:sticky;top:0;z-index:5;background:var(--bg);margin:-16px -16px 0;padding:12px 16px 12px;max-height:70vh;overflow-y:auto}
 .ttl{font-size:17px;font-weight:600}.sub{font-size:12px;color:var(--tx3);margin-top:2px}
 .ibtn{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--tx2)}
 .ibtn:active{background:var(--soft)}
@@ -154,7 +154,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 .status{text-align:center;font-size:12px;color:var(--acc);height:16px;margin-bottom:4px}
 svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .play svg{width:26px;height:26px;fill:currentColor;stroke:none}
-#sleep{position:fixed;inset:0;background:#000;z-index:9;display:none;align-items:center;justify-content:center;color:#444;font-size:13px}
+#sleep{position:fixed;inset:0;background:#000;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;color:#444;font-size:13px}#slEn{color:#b8b8b8;font-size:26px;line-height:1.4;font-weight:600;max-width:600px}#slKr{color:#666;font-size:16px;line-height:1.5;margin-top:12px;max-width:600px}#slHint{margin-top:28px}
 .load{margin:10px 0;padding:14px;border:1px dashed var(--line);border-radius:12px;font-size:13px;color:var(--tx2);display:none}
 
 .home{padding-bottom:40px}
@@ -173,7 +173,26 @@ svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke
 .sync input{font:inherit;font-size:14px;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--tx);width:100%}
 .sync .hint{font-size:12px;color:var(--tx3);line-height:1.5}
 .sync .go{background:var(--tx);color:var(--bg);border-radius:10px;padding:9px;font-weight:600}
+/* compact layout */
+.pin{max-height:58vh;padding:6px 12px 8px;box-shadow:0 6px 10px -8px rgba(0,0,0,.18)}
+.top{margin-bottom:2px}.ttl{font-size:15px}.sub{display:none}.ibtn{width:32px;height:32px}
+.bar{margin:2px 0 8px}
+.modes{gap:5px;margin-bottom:8px}.mode{font-size:13px;padding:5px 11px}
+.card{padding:11px 13px;border-radius:13px}
+.sp{margin-bottom:4px}.en{font-size:19px;line-height:1.35;min-height:0}
+.kr{margin-top:6px;font-size:14px;line-height:1.45}.kr.hid{padding:6px 10px;font-size:12px}
+.words{margin-top:8px;gap:5px}.chip{font-size:12px;padding:3px 9px}.def{font-size:13px;margin-top:6px;line-height:1.45}
+.listH{margin:10px 2px 6px}.row{padding:9px 4px}
+.wrap{padding-bottom:120px}
+.dock{padding:4px 12px calc(6px + env(safe-area-inset-bottom))}
+.status{height:12px;margin-bottom:0;font-size:11px}
+.ctl{gap:22px;position:relative}.play{width:46px;height:46px}.cb{width:38px;height:38px}
+.opts{margin-top:4px;gap:5px}
+.step{flex-direction:row;justify-content:center;gap:2px;padding:3px 2px;font-size:11px;color:var(--tx3);white-space:nowrap}
+.step .ctl{gap:2px}.step button{width:23px;height:23px;font-size:15px}.step b{min-width:30px;font-size:13px}
+.opt{grid-column:auto;position:absolute;right:0;top:50%;transform:translateY(-50%);font-size:11px;padding:4px 8px;border-radius:999px;border:1px solid var(--line);line-height:1.2;text-align:center;width:50px}
 </style></head><body><div class="wrap">
+<div class="pin" id="pin">
   <div class="top">
     <div style="display:flex;align-items:center;gap:6px"><button class="ibtn" id="homeBtn" title="목록" onclick="parent.closeEp()"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div><div class="ttl" id="ttl"></div><div class="sub" id="sub"></div></div></div>
     <div style="display:flex;gap:2px">
@@ -199,6 +218,7 @@ svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke
     <div class="turn" id="turn"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="turnT">네 차례야. 말해 봐</span></div>
     <div class="res" id="res"></div>
   </div>
+</div>
   <div class="listH"><span class="seg2"><button id="tAll" class="on">전체 대사</button><button id="tRev">복습 <b id="revN">0</b></button></span><span id="cnt2"></span></div>
   <div class="empty" id="empty">아직 복습에 담은 문장이 없어요.<br>어려운 문장에서 <b>☆ 복습</b>을 눌러 담아 두세요.</div>
   <div class="list" id="list"></div>
@@ -208,16 +228,16 @@ svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke
   <div class="ctl">
     <button class="cb" id="prev" aria-label="이전"><svg viewBox="0 0 24 24"><path d="M19 20L9 12l10-8zM5 19V5"/></svg></button>
     <button class="play" id="play" aria-label="재생"><svg viewBox="0 0 24 24" id="pIc"><path d="M7 4v16l13-8z"/></svg></button>
-    <button class="cb" id="next" aria-label="다음"><svg viewBox="0 0 24 24"><path d="M5 4l10 8-10 8zM19 5v14"/></svg></button>
+    <button class="cb" id="next" aria-label="다음"><svg viewBox="0 0 24 24"><path d="M5 4l10 8-10 8zM19 5v14"/></svg></button><button class="opt" id="oAuto">다음<br><b>자동</b></button>
   </div>
   <div class="opts">
     <div class="step">속도<div class="ctl"><button data-k="speed" data-d="-1">−</button><b id="oSpeed">1x</b><button data-k="speed" data-d="1">+</button></div></div>
     <div class="step">반복<div class="ctl"><button data-k="rep" data-d="-1">−</button><b id="oRep">1회</b><button data-k="rep" data-d="1">+</button></div></div>
     <div class="step">쉼<div class="ctl"><button data-k="gap" data-d="-1">−</button><b id="oGap">2초</b><button data-k="gap" data-d="1">+</button></div></div>
-    <button class="opt" id="oAuto">다음 문장 <b>자동</b></button>
+    
   </div>
 </div></div>
-<div id="sleep">화면을 누르면 돌아와요</div><audio id="au" preload="auto"></audio><script>const EP=parent.CUR;
+<div id="sleep"><div id="slEn"></div><div id="slKr"></div><div id="slHint">화면을 누르면 돌아와요</div></div><audio id="au" preload="auto"></audio><script>const EP=parent.CUR;
 const AUDIO_SRC=parent.CUR_AUDIO;
 const SYNC=parent.SYNC;
 const $=id=>document.getElementById(id);
@@ -268,13 +288,14 @@ function render(){
   const ev=st.rev&&!st.marks.length;$('empty').style.display=ev?'block':'none';
   document.querySelectorAll('.row').forEach((r,k)=>{r.classList.toggle('off',st.rev&&!marked(k));r.querySelector('.mk').textContent=marked(k)?'★':''});
   $('oGap').textContent=st.gap?st.gap+'초':'없음';
-  $('oAuto').innerHTML='다음 문장 <b>'+(st.auto?'자동':'멈춤')+'</b>';
+  $('oAuto').innerHTML='다음<br><b>'+(st.auto?'자동':'멈춤')+'</b>';
+  sleepTxt();
   $('pIc').innerHTML=playing?'<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>':'<path d="M7 4v16l13-8z"/>';
 }
 function go(i){st.i=Math.max(0,Math.min(L.length-1,i));krOpen=false;enOpen=false;openWord=-1;$('turn').classList.remove('show');$('res').classList.remove('show');save();render();
   follow()}
 let userScroll=0;['touchmove','wheel'].forEach(e=>addEventListener(e,()=>userScroll=Date.now(),{passive:true}));
-function follow(force){if(!force&&Date.now()-userScroll<4000)return;const r=document.querySelectorAll('.row')[st.i];if(r)r.scrollIntoView({block:'center',behavior:'smooth'})}
+function follow(force){if(!force&&Date.now()-userScroll<4000)return;const r=document.querySelectorAll('.row')[st.i];if(!r)return;const ph=$('pin').offsetHeight,dk=document.querySelector('.dock'),dh=dk?dk.offsetHeight:0;const room=innerHeight-ph-dh;const y=r.getBoundingClientRect().top+scrollY-ph-Math.max(0,(room-r.offsetHeight)/2);scrollTo({top:Math.max(0,y),behavior:'smooth'})}
 function buildList(){const box=$('list');box.innerHTML='';L.forEach((l,k)=>{const r=document.createElement('div');r.className='row';r.innerHTML='<span class="n">'+(k+1)+'</span><span class="who">'+l.sp+'</span><span class="t"></span><span class="mk"></span>';r.querySelector('.t').textContent=l.en;r.onclick=()=>{stop();go(k);if(st.mode!=='role')start()};box.appendChild(r)})}
 function buildRoles(){const c={};L.forEach(l=>{if(l.sp!=='Song')c[l.sp]=(c[l.sp]||0)+1});const box=$('roles');box.innerHTML='';
   Object.keys(c).sort((a,b)=>c[b]-c[a]).forEach(n=>{const b=document.createElement('button');b.className='role';b.dataset.r=n;b.textContent=n;b.onclick=()=>{st.role=n;save();go(st.i)};box.appendChild(b)})}
@@ -316,10 +337,10 @@ wk.ontimeupdate=()=>{if(!playing||!useWalk())return;const t=wk.currentTime;let l
   while(lo<hi){const m=(lo+hi+1)>>1;if(MAP[m][0]<=t)lo=m;else hi=m-1}
   const e=MAP[lo];if(!e)return;const l=L[e[1]];
   const inGap=t>MAP[lo][0]+(l.e-l.s);
-  setStatus(st.mode==='shadow'&&inGap?'따라 말해 봐':(st.rep>1?(e[2]+1)+' / '+st.rep:''));
+  setStatus(st.mode==='shadow'&&inGap?'따라 말해 봐':(st.rep>1&&!INF()?(e[2]+1)+' / '+st.rep:''));
   if(e[1]!==st.i){st.i=e[1];krOpen=false;enOpen=false;openWord=-1;save();render();follow();mediaMeta()}};
 wk.onended=()=>{if(!playing||wk.loop)return;if(wkNext>=0){st.i=wkNext;save();render();startWalk(token)}else stop()};
-function mediaMeta(){if(!('mediaSession' in parent.navigator))return;const ms=parent.navigator.mediaSession;try{ms.metadata=new parent.MediaMetadata({title:L[st.i].en,artist:EP.title,album:'Daniel Tiger'});ms.playbackState=playing?'playing':'paused'}catch(e){}}
+function mediaMeta(){if(!('mediaSession' in parent.navigator))return;const ms=parent.navigator.mediaSession;try{ms.metadata=new parent.MediaMetadata({title:L[st.i].en,artist:'',album:''});ms.playbackState=playing?'playing':'paused'}catch(e){}}
 if('mediaSession' in parent.navigator){const ms=parent.navigator.mediaSession;const A=(a,f)=>{try{ms.setActionHandler(a,f)}catch(e){}};
   A('play',()=>{if(!playing)start()});A('pause',()=>{if(playing)stop()});
   A('previoustrack',()=>$('prev').onclick());A('nexttrack',()=>$('next').onclick())}
@@ -374,7 +395,7 @@ function setRev(v){stop();st.rev=v;if(v&&st.marks.length&&!marked(st.i))st.i=st.
 $('tAll').onclick=()=>setRev(false);$('tRev').onclick=()=>setRev(true);
 $('en').onclick=()=>{if(enHidden()){enOpen=!enOpen;render()}};
 $('kr').onclick=()=>{krOpen=!krOpen;render()};
-$('hideEn').onclick=()=>{st.hideEn=!st.hideEn;enOpen=false;save();render()};
+$('hideEn').onclick=()=>{const y=scrollY;st.hideEn=!st.hideEn;enOpen=false;save();render();const k=()=>{if(Math.abs(scrollY-y)>2)scrollTo(0,y)};k();requestAnimationFrame(k);setTimeout(k,150)};
 document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{stop();st.mode=b.dataset.m;save();go(st.i)});
 const cyc=(arr,v)=>arr[(arr.indexOf(v)+1)%arr.length];
 document.querySelectorAll('.step button').forEach(b=>b.onclick=()=>{const k=b.dataset.k,[mn,mx,sp]=LIM[k];
@@ -384,7 +405,8 @@ document.querySelectorAll('.step button').forEach(b=>b.onclick=()=>{const k=b.da
 $('oAuto').onclick=()=>{const p=playing;if(p)stop();st.auto=!st.auto;save();render();if(p)start()};
 au.ontimeupdate=()=>{if(st.mode!=='all'||!playing)return;const t=au.currentTime;let k=st.i;while(k<L.length-1&&t>=L[k+1].s)k++;if(k!==st.i){st.i=k;krOpen=false;enOpen=false;openWord=-1;save();render();follow();mediaMeta()}};
 au.onended=()=>{if(st.mode==='all')stop()};
-$('sleepBtn').onclick=()=>{$('sleep').style.display='flex'};
+$('sleepBtn').onclick=()=>{$('sleep').style.display='flex';sleepTxt()};
+function sleepTxt(){if($('sleep').style.display!=='flex')return;const l=L[st.i];$('slEn').textContent=l.en;$('slKr').textContent=l.kr}
 $('sleep').onclick=()=>{$('sleep').style.display='none'};
 buildList();buildRoles();go(st.i);<\/script></body></html></script>
 <script>let ALL=[];const AUD={};
