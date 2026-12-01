@@ -292,11 +292,19 @@ function seq(){return st.rev?st.marks.slice().sort((a,b)=>a-b):L.map((_,k)=>k)}
 function step(d){const q=seq();if(!q.length)return null;let p=q.indexOf(st.i);if(p<0){p=d>0?q.findIndex(k=>k>st.i):(()=>{let r=-1;q.forEach((k,j)=>{if(k<st.i)r=j});return r})();return p<0?null:q[p]}const n=p+d;return n<0||n>=q.length?null:q[n]}
 let playing=false,token=0,krOpen=false,enOpen=false,openWord=-1;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-let cut={on:false,a:-1,b:-1,da:0,db:0};
+let cut={on:false,a:-1,b:-1,da:0,db:0};const cutR={s:0,e:0};
 function cutWords(t){const r=[];const re=/\S+/g;let m;while((m=re.exec(t)))r.push([m[0],m.index,m.index+m[0].length]);return r}
 function cutHTML(t){const W=cutWords(t);let o='',p=0;W.forEach(([w,a,b],k)=>{const on=cut.a>=0&&k>=cut.a&&k<=(cut.b>=0?cut.b:cut.a);o+=esc(t.slice(p,a))+'<span class="wd'+(on?' sel':'')+'" data-k="'+k+'">'+esc(w)+'</span>';p=b});return o+esc(t.slice(p))}
-function cutRange(){const l=L[st.i],W=cutWords(l.en),n=l.en.length,d=l.e-l.s;const ta=l.s+d*W[cut.a][1]/n-0.25+cut.da,tb=l.s+d*W[cut.b][2]/n+0.35+cut.db;return {s:Math.max(l.s-0.2,ta),e:Math.min(l.e+0.3,Math.max(tb,ta+0.4))}}
-async function cutLoop(tk){setStatus('✂️ 구간 반복');while(tk===token){await seg(cutRange(),tk);if(tk!==token)break;await sleep(Math.max(500,st.gap*1000))}}
+function cutT(l){const P=PCM,F=Math.round(WSR*0.02),a0=Math.floor(l.s*WSR),a1=Math.min(P.length,Math.ceil(l.e*WSR));const R=[];for(let a=a0;a+F<=a1;a+=F){let q=0;for(let k=a;k<a+F;k++)q+=P[k]*P[k];R.push(Math.sqrt(q/F))}
+  const so=R.slice().sort((x,y)=>x-y),thr=Math.max(0.01,so[Math.floor(so.length*0.9)]*0.22);const V=R.map(r=>r>thr?1:0);
+  for(let k=1;k<V.length-1;k++)if(!V[k]&&V[k-1]&&V[k+1])V[k]=1;
+  const cum=[0];V.forEach(v=>cum.push(cum[cum.length-1]+v));const tot=cum[cum.length-1]||1;
+  return f=>{const want=f*tot;let k=0;while(k<V.length&&cum[k+1]<want)k++;return l.s+(k+(V[k]?Math.min(1,Math.max(0,want-cum[k])):0))*0.02}}
+function cutRange(){const l=L[st.i],W=cutWords(l.en);const lt=t=>t.replace(/[^A-Za-z0-9']/g,'').length;const tot=W.reduce((x,w)=>x+lt(w[0]),0)||1;
+  let c0=0;for(let k=0;k<cut.a;k++)c0+=lt(W[k][0]);let c1=c0;for(let k=cut.a;k<=cut.b;k++)c1+=lt(W[k][0]);
+  const T=PCM?cutT(l):(f=>l.s+(l.e-l.s)*f);const ta=T(c0/tot)-0.15+cut.da,tb=T(c1/tot)+0.2+cut.db;
+  return {s:Math.max(l.s-0.2,ta),e:Math.min(l.e+0.3,Math.max(tb,ta+0.4))}}
+async function cutLoop(tk){await getPCM();if(tk!==token)return;setStatus('✂️ 구간 반복');Object.assign(cutR,cutRange());while(tk===token){await seg(cutR,tk);if(tk!==token)break;await sleep(Math.max(500,st.gap*1000))}}
 function enHidden(){return st.hideEn||st.mode==='shadow'||st.mode==='ko'||(st.mode==='role'&&L[st.i].sp===st.role)}
 function render(){
   const l=L[st.i];
@@ -439,7 +447,7 @@ $('tAll').onclick=()=>setRev(false);$('tRev').onclick=()=>setRev(true);
 $('en').onclick=e=>{const w=e.target.closest('.wd');if(cut.on&&w){const k=+w.dataset.k;if(cut.a<0||cut.b>=0){cut.a=k;cut.b=-1;cut.da=cut.db=0;if(playing)stop();render()}else{cut.b=Math.max(k,cut.a);cut.a=Math.min(k,cut.a);render();start()}return}if(enHidden()){enOpen=!enOpen;render()}};
 $('cutBtn').onclick=()=>{const was=cut.on;if(playing)stop();cut={on:!was,a:-1,b:-1,da:0,db:0};if(!was){enOpen=true}render()};
 $('cutX').onclick=()=>{if(playing)stop();cut={on:false,a:-1,b:-1,da:0,db:0};render()};
-const nud=(k,v)=>{if(cut.b<0)return;cut[k]+=v;if(playing){stop();start()}};
+const nud=(k,v)=>{if(cut.b<0)return;cut[k]+=v;if(playing&&PCM){Object.assign(cutR,cutRange());if(k==='da'||au.currentTime>cutR.e)au.currentTime=cutR.s}else if(!playing)start()};
 $('cutA1').onclick=()=>nud('da',-0.2);$('cutA2').onclick=()=>nud('da',0.2);$('cutB1').onclick=()=>nud('db',-0.2);$('cutB2').onclick=()=>nud('db',0.2);
 $('kr').onclick=()=>{krOpen=!krOpen;render()};
 $('hideEn').onclick=()=>{const y=scrollY;st.hideEn=!st.hideEn;enOpen=false;save();render();const k=()=>{if(Math.abs(scrollY-y)>2)scrollTo(0,y)};k();requestAnimationFrame(k);setTimeout(k,150)};
