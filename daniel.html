@@ -207,7 +207,9 @@ svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke
 .opt{grid-column:auto;position:absolute;right:0;top:50%;transform:translateY(-50%);font-size:11px;padding:4px 8px;border-radius:999px;border:1px solid var(--line);line-height:1.2;text-align:center;width:50px}
 mark.pv{background:none;color:var(--acc);font-weight:600;border-bottom:2px solid var(--accbg);padding:0}
 .chip.pvc{background:var(--accbg);color:var(--acc);font-weight:600}.chip.pvc.on{background:var(--acc);color:#fff}
-.card{cursor:pointer}.acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.acts button{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--tx2)}
+.card{cursor:pointer}.en .wd{border-radius:6px;padding:0 1px;cursor:pointer}.en .wd.sel{background:var(--accbg);color:var(--acc)}.en.cutm{line-height:1.6}
+.cutbar{display:none;margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--accbg);font-size:13px;color:var(--acc);align-items:center;gap:6px;flex-wrap:wrap}.cutbar.show{display:flex}.cutbar b{flex:1 1 100%;font-weight:600;color:var(--tx)}.cutbar button{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--acc);color:var(--acc);background:none}
+.acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.acts button{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--tx2)}
 .acts button.on{border-color:var(--acc);color:var(--acc)}.acts #gotBtn{border-color:var(--ok);color:var(--ok)}
 .note{margin-top:8px;font-size:14px;line-height:1.45;color:var(--tx);background:var(--okbg);border-radius:10px;padding:7px 10px;display:none}
 .noteEd{display:none;margin-top:8px}.noteEd.show{display:block}.noteEd textarea{width:100%;min-height:54px;font:inherit;font-size:15px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--tx)}
@@ -238,7 +240,8 @@ mark.pv{background:none;color:var(--acc);font-weight:600;border-bottom:2px solid
     <div class="words" id="words"></div>
     <div class="def" id="def"></div>
     <div class="note" id="note"></div>
-    <div class="acts"><button id="recBtn">🎙 녹음 비교</button><button id="noteBtn">✏️ 내 문장</button><button id="gotBtn">✓ 외웠어</button></div>
+    <div class="cutbar" id="cutbar"><b id="cutTx"></b><button id="cutA1">◀ 앞 넓게</button><button id="cutA2">앞 좁게 ▶</button><button id="cutB1">◀ 뒤 좁게</button><button id="cutB2">뒤 넓게 ▶</button><button id="cutX">✕ 끝내기</button></div>
+    <div class="acts"><button id="cutBtn">✂️ 구간 반복</button><button id="recBtn">🎙 녹음 비교</button><button id="noteBtn">✏️ 내 문장</button><button id="gotBtn">✓ 외웠어</button></div>
     <div class="noteEd" id="noteEd"><textarea id="noteTx" placeholder="이 표현으로 내 문장을 만들어 봐 (예: It's too early to go to work.)"></textarea><div><button id="noteSave">저장</button><button id="noteDel">지우기</button><button id="noteX">닫기</button></div></div>
     <div class="turn" id="turn"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="turnT">네 차례야. 말해 봐</span></div>
     <div class="res" id="res"></div>
@@ -289,12 +292,18 @@ function seq(){return st.rev?st.marks.slice().sort((a,b)=>a-b):L.map((_,k)=>k)}
 function step(d){const q=seq();if(!q.length)return null;let p=q.indexOf(st.i);if(p<0){p=d>0?q.findIndex(k=>k>st.i):(()=>{let r=-1;q.forEach((k,j)=>{if(k<st.i)r=j});return r})();return p<0?null:q[p]}const n=p+d;return n<0||n>=q.length?null:q[n]}
 let playing=false,token=0,krOpen=false,enOpen=false,openWord=-1;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let cut={on:false,a:-1,b:-1,da:0,db:0};
+function cutWords(t){const r=[];const re=/\S+/g;let m;while((m=re.exec(t)))r.push([m[0],m.index,m.index+m[0].length]);return r}
+function cutHTML(t){const W=cutWords(t);let o='',p=0;W.forEach(([w,a,b],k)=>{const on=cut.a>=0&&k>=cut.a&&k<=(cut.b>=0?cut.b:cut.a);o+=esc(t.slice(p,a))+'<span class="wd'+(on?' sel':'')+'" data-k="'+k+'">'+esc(w)+'</span>';p=b});return o+esc(t.slice(p))}
+function cutRange(){const l=L[st.i],W=cutWords(l.en),n=l.en.length,d=l.e-l.s;const ta=l.s+d*W[cut.a][1]/n-0.25+cut.da,tb=l.s+d*W[cut.b][2]/n+0.35+cut.db;return {s:Math.max(l.s-0.2,ta),e:Math.min(l.e+0.3,Math.max(tb,ta+0.4))}}
+async function cutLoop(tk){setStatus('✂️ 구간 반복');while(tk===token){await seg(cutRange(),tk);if(tk!==token)break;await sleep(Math.max(500,st.gap*1000))}}
 function enHidden(){return st.hideEn||st.mode==='shadow'||st.mode==='ko'||(st.mode==='role'&&L[st.i].sp===st.role)}
 function render(){
   const l=L[st.i];
   $('sp').innerHTML='<b>'+l.sp+'</b>'+(l.tag==='key'?'<span class="tag">핵심 문장</span>':l.tag==='song'?'<span class="tag">노래</span>':'');
   const en=$('en');
-  if(enHidden()&&!enOpen){en.className='en hid';en.textContent=st.mode==='ko'?'영어로 말해 본 다음 눌러 봐':'영어 보기'}else{en.className='en';en.innerHTML=hl(l.en,st.i)}
+  if(enHidden()&&!enOpen){en.className='en hid';en.textContent=st.mode==='ko'?'영어로 말해 본 다음 눌러 봐':'영어 보기'}else{en.className='en';en.innerHTML=cut.on?cutHTML(l.en):hl(l.en,st.i);en.classList.toggle('cutm',cut.on)}
+  $('cutBtn').classList.toggle('on',cut.on);$('cutbar').classList.toggle('show',cut.on);if(cut.on)$('cutTx').textContent=cut.b>=0?'🔁 '+cutWords(l.en).slice(cut.a,cut.b+1).map(w=>w[0]).join(' '):(cut.a>=0?'끝 단어를 눌러 줘':'영어 문장에서 시작 단어를 눌러 줘');
   const kr=$('kr');
   if(krOpen||st.mode==='ko'){kr.className='kr';kr.textContent=l.kr}else{kr.className='kr hid';kr.textContent='영어식 풀이 보기'}
   const w=$('words');w.innerHTML='';const pvs=PVF(l.en,st.i);
@@ -322,7 +331,7 @@ function render(){
   sleepTxt();
   $('pIc').innerHTML=playing?'<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>':'<path d="M7 4v16l13-8z"/>';
 }
-function go(i){st.i=Math.max(0,Math.min(L.length-1,i));krOpen=false;enOpen=false;openWord=-1;openPV=-1;noteOpen=false;$('turn').classList.remove('show');$('res').classList.remove('show');save();render();
+function go(i){st.i=Math.max(0,Math.min(L.length-1,i));cut={on:false,a:-1,b:-1,da:0,db:0};krOpen=false;enOpen=false;openWord=-1;openPV=-1;noteOpen=false;$('turn').classList.remove('show');$('res').classList.remove('show');save();render();
   follow()}
 let userScroll=0;['touchmove','wheel'].forEach(e=>addEventListener(e,()=>userScroll=Date.now(),{passive:true}));
 function follow(force){if(!force&&Date.now()-userScroll<4000)return;const r=document.querySelectorAll('.row')[st.i];if(!r)return;const ph=$('pin').offsetHeight,dk=document.querySelector('.dock'),dh=dk?dk.offsetHeight:0;const room=innerHeight-ph-dh;const y=r.getBoundingClientRect().top+scrollY-ph-Math.max(0,(room-r.offsetHeight)/2);scrollTo({top:Math.max(0,y),behavior:'smooth'})}
@@ -380,6 +389,7 @@ if('mediaSession' in parent.navigator){const ms=parent.navigator.mediaSession;co
 
 async function start(){if(st.rev&&!st.marks.length)return;token++;const tk=token;playing=true;playT0=Date.now();stat(1,0);render();
   try{
+  if(cut.on&&cut.b>=0){await cutLoop(tk);return}
   if(st.mode==='all'){await ready();au.playbackRate=st.speed;au.currentTime=L[st.i].s;await au.play();setStatus('');mediaMeta();return}
   if(useWalk()){await startWalk(tk);return}
   while(tk===token){
@@ -426,7 +436,11 @@ $('next').onclick=()=>{const p=playing;const n=step(1);if(n===null)return;stop()
 function toggleMark(){const k=st.i;st.marks=marked(k)?st.marks.filter(x=>x!==k):st.marks.concat(k);save();render()}
 function setRev(v){stop();st.rev=v;if(v&&st.marks.length&&!marked(st.i))st.i=st.marks.slice().sort((a,b)=>a-b)[0];save();go(st.i)}
 $('tAll').onclick=()=>setRev(false);$('tRev').onclick=()=>setRev(true);
-$('en').onclick=()=>{if(enHidden()){enOpen=!enOpen;render()}};
+$('en').onclick=e=>{const w=e.target.closest('.wd');if(cut.on&&w){const k=+w.dataset.k;if(cut.a<0||cut.b>=0){cut.a=k;cut.b=-1;cut.da=cut.db=0;if(playing)stop();render()}else{cut.b=Math.max(k,cut.a);cut.a=Math.min(k,cut.a);render();start()}return}if(enHidden()){enOpen=!enOpen;render()}};
+$('cutBtn').onclick=()=>{const was=cut.on;if(playing)stop();cut={on:!was,a:-1,b:-1,da:0,db:0};if(!was){enOpen=true}render()};
+$('cutX').onclick=()=>{if(playing)stop();cut={on:false,a:-1,b:-1,da:0,db:0};render()};
+const nud=(k,v)=>{if(cut.b<0)return;cut[k]+=v;if(playing){stop();start()}};
+$('cutA1').onclick=()=>nud('da',-0.2);$('cutA2').onclick=()=>nud('da',0.2);$('cutB1').onclick=()=>nud('db',-0.2);$('cutB2').onclick=()=>nud('db',0.2);
 $('kr').onclick=()=>{krOpen=!krOpen;render()};
 $('hideEn').onclick=()=>{const y=scrollY;st.hideEn=!st.hideEn;enOpen=false;save();render();const k=()=>{if(Math.abs(scrollY-y)>2)scrollTo(0,y)};k();requestAnimationFrame(k);setTimeout(k,150)};
 document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{stop();st.mode=b.dataset.m;save();go(st.i)});
@@ -441,7 +455,7 @@ au.onended=()=>{if(st.mode==='all')stop()};
 $('sleepBtn').onclick=()=>{$('sleep').style.display='flex';sleepTxt()};
 function sleepTxt(){if($('sleep').style.display!=='flex')return;const l=L[st.i];$('slEn').textContent=l.en;$('slKr').textContent=l.kr}
 $('sleep').onclick=()=>{$('sleep').style.display='none'};
-document.querySelector('.card').addEventListener('click',e=>{if(e.target.closest('button,.chip,textarea,.noteEd,.acts,.def,.kr,a'))return;userScroll=0;follow(true)});
+document.querySelector('.card').addEventListener('click',e=>{if(e.target.closest('button,.chip,textarea,.noteEd,.acts,.def,.kr,a,.wd,.cutbar')||cut.on)return;userScroll=0;follow(true)});
 setInterval(()=>{if(playing&&playT0){const n=Date.now();stat(0,(n-playT0)/1000);playT0=n}},15000);
 $('noteBtn').onclick=()=>{noteOpen=!noteOpen;$('noteTx').value=st.notes[st.i]||'';render();if(noteOpen)setTimeout(()=>$('noteTx').focus(),50)};
 $('noteSave').onclick=()=>{const v=$('noteTx').value.trim();if(v)st.notes[st.i]=v;else delete st.notes[st.i];noteOpen=false;save();render()};
