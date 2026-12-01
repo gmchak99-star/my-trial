@@ -90,7 +90,7 @@ svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke
 </head>
 <body>
 <div class="wrap home" id="home"><div class="hh">Daniel Tiger 영어</div><div class="hs">Season 5 · 에피소드를 골라 시작해요</div><div class="sync" id="sync"><div class="row1"><span class="st"><span class="dot" id="syDot"></span><span id="syTxt">동기화 꺼짐</span></span><span style="display:flex;gap:6px"><button class="sb" id="syNow" style="display:none">지금 동기화</button><button class="sb" id="syEdit">설정</button></span></div>
-<form id="syForm" onsubmit="return false"><input id="syRepo" placeholder="저장소 (예: gmchak99-star/my-data)" autocomplete="off" autocapitalize="off"><input id="syTok" type="password" placeholder="GitHub 토큰" autocomplete="off"><div class="hint">영어 회화 앱(my-trial)에 넣은 것과 같은 저장소·토큰을 쓰면 돼요. 진도는 그 저장소의 daniel.json 파일에만 저장되고, 토큰은 이 기기 브라우저에만 남아요.</div><div style="display:flex;gap:8px"><button class="go" id="sySave" style="flex:1">저장하고 동기화</button><button class="sb" id="syOff">끄기</button></div></form></div><div id="pkBox" class="pk" style="display:none"><div class="pkh">처음 한 번만: 자료 파일 불러오기</div><div class="pkm">폰에 받아 둔 <b>daniel_tiger.html</b> 파일을 골라 주세요. 음성과 자막은 이 폰 안에만 저장돼요.</div><label class="pkb">📂 파일 고르기<input type="file" accept=".html,text/html" style="display:none" onchange="importPack(this.files[0])"></label><div class="pkm" id="pkTxt"></div></div><div id="resume"></div><div id="eps"></div></div>
+<form id="syForm" onsubmit="return false"><input id="syRepo" placeholder="저장소 (예: gmchak99-star/my-data)" autocomplete="off" autocapitalize="off"><input id="syTok" type="password" placeholder="GitHub 토큰" autocomplete="off"><div class="hint">영어 회화 앱(my-trial)에 넣은 것과 같은 저장소·토큰을 쓰면 돼요. 진도는 그 저장소의 daniel.json 파일에만 저장되고, 토큰은 이 기기 브라우저에만 남아요.</div><div style="display:flex;gap:8px"><button class="go" id="sySave" style="flex:1">저장하고 동기화</button><button class="sb" id="syOff">1형식 앱 설정 쓰기</button></div></form></div><div id="pkBox" class="pk" style="display:none"><div class="pkh">처음 한 번만: 자료 파일 불러오기</div><div class="pkm">폰에 받아 둔 <b>daniel_tiger.html</b> 파일을 골라 주세요. 음성과 자막은 이 폰 안에만 저장돼요.</div><label class="pkb">📂 파일 고르기<input type="file" accept=".html,text/html" style="display:none" onchange="importPack(this.files[0])"></label><div class="pkm" id="pkTxt"></div></div><div id="resume"></div><div id="eps"></div></div>
 <script type="text/x-app" id="apphtml"><!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>
 :root{--bg:#fafaf9;--card:#fff;--tx:#1c1c1a;--tx2:#6b6a66;--tx3:#9a9893;--line:#e8e6e1;--soft:#f1efea;--acc:#d9622b;--accbg:#fbece4;--ok:#2f7d4f;--okbg:#e6f2ea}
 @media(prefers-color-scheme:dark){:root{--bg:#161615;--card:#1f1f1e;--tx:#eeede9;--tx2:#a5a39e;--tx3:#75736f;--line:#2e2e2c;--soft:#282826;--acc:#f08a55;--accbg:#3a2419;--ok:#6cc08d;--okbg:#1d3326}}
@@ -412,7 +412,9 @@ h+=`<button class="ep" onclick="openEp(${e.id})"><span class="n">${e.id}</span><
 document.getElementById('eps').innerHTML=h}
 
 const SYNC=(()=>{const FILE='daniel.json',API='https://api.github.com/repos/';
-const cfg=()=>({repo:localStorage.getItem('dt_sy_repo')||localStorage.getItem('sy_repo')||'',tok:localStorage.getItem('dt_sy_tok')||localStorage.getItem('sy_tok')||''});
+const clean=v=>{if(v==null)return '';v=String(v).trim();try{const j=JSON.parse(v);if(typeof j==='string')v=j}catch(e){}return v.replace(/^["'\s]+|["'\s]+$/g,'').replace(/^https?:\/\/github\.com\//,'').replace(/\.git$|\/$/,'')};
+const mt=()=>({repo:clean(localStorage.getItem('sy_repo')),tok:clean(localStorage.getItem('sy_tok'))});
+const cfg=()=>({repo:clean(localStorage.getItem('dt_sy_repo'))||mt().repo,tok:clean(localStorage.getItem('dt_sy_tok'))||mt().tok});
 const on=()=>{const c=cfg();return !!(c.repo&&c.tok)};
 const b64e=t=>btoa(String.fromCharCode(...new TextEncoder().encode(t)));
 const b64d=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,'')),c=>c.charCodeAt(0)));
@@ -437,7 +439,7 @@ function ui(){const f=document.getElementById('syForm');if(!f)return;const c=cfg
 document.getElementById('syEdit').onclick=()=>{f.classList.toggle('on');document.getElementById('syRepo').value=c.repo||'gmchak99-star/my-data';document.getElementById('syTok').value=''};
 document.getElementById('sySave').onclick=async()=>{const r=document.getElementById('syRepo').value.trim(),t=document.getElementById('syTok').value.trim();
 if(r)localStorage.setItem('dt_sy_repo',r);if(t)localStorage.setItem('dt_sy_tok',t);f.classList.remove('on');if(await run())renderHome()};
-document.getElementById('syOff').onclick=()=>{localStorage.removeItem('dt_sy_repo');localStorage.removeItem('dt_sy_tok');f.classList.remove('on');status('동기화 꺼짐')};
+document.getElementById('syOff').onclick=async()=>{localStorage.removeItem('dt_sy_repo');localStorage.removeItem('dt_sy_tok');f.classList.remove('on');if(on()){if(await run())renderHome()}else status('동기화 꺼짐')};
 document.getElementById('syNow').onclick=async()=>{if(await run())renderHome()};
 status(on()?'동기화 준비됨':'동기화 꺼짐')}
 return {run,later,ui,on}})();window.SYNC=SYNC;
