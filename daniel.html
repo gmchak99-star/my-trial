@@ -302,6 +302,8 @@ function cutT(l){const P=PCM,F=Math.round(WSR*0.02),a0=Math.floor(l.s*WSR),a1=Ma
   return f=>{const want=f*tot;let k=0;while(k<V.length&&cum[k+1]<want)k++;return l.s+(k+(V[k]?Math.min(1,Math.max(0,want-cum[k])):0))*0.02}}
 function cutRange(){const l=L[st.i],W=cutWords(l.en);const lt=t=>t.replace(/[^A-Za-z0-9']/g,'').length;const tot=W.reduce((x,w)=>x+lt(w[0]),0)||1;
   let c0=0;for(let k=0;k<cut.a;k++)c0+=lt(W[k][0]);let c1=c0;for(let k=cut.a;k<=cut.b;k++)c1+=lt(W[k][0]);
+  if(l.wt){const f=(k,d)=>{for(let j=k;j>=0&&j<l.wt.length;j+=d)if(l.wt[j])return l.wt[j];return null};const A=f(cut.a,1),B=f(cut.b,-1);
+    if(A&&B){return {s:Math.max(l.s-0.2,A[0]-0.12+cut.da),e:Math.min(l.e+0.3,Math.max(B[1]+0.2+cut.db,A[0]+0.4))}}}
   const T=PCM?cutT(l):(f=>l.s+(l.e-l.s)*f);const ta=T(c0/tot)-0.15+cut.da,tb=T(c1/tot)+0.2+cut.db;
   return {s:Math.max(l.s-0.2,ta),e:Math.min(l.e+0.3,Math.max(tb,ta+0.4))}}
 async function startCut(tk){await getPCM();if(tk!==token)return;au.pause();Object.assign(cutR,cutRange());
