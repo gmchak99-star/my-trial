@@ -1533,9 +1533,12 @@ function stopLoop(){
 const aud={man:null,v:"off",pref:store.get("hq","f")};
 let linkOn=store.get("linkOn",false);
 const hqSel=$("#hq");
+// 원어민 72문장에서 새로 만든 음성(x2129~x2194)은 맨 위 f/, m/ 폴더에 있어요. 구글 음성은 없어서 여성 음성을 씁니다.
+const rootAudio=id=>{const m=/^x(\d+)$/.exec(id||"");return !!m&&+m[1]>=2129&&+m[1]<=2194};
 function hqUrl(text,chunked){
   if(!aud.man||aud.v==="off")return null;
   const id=aud.man[text];
+  if(rootAudio(id))return (aud.v==="m"?"m/":"f/")+id+".mp3";
   const lid=(linkOn&&!chunked&&aud.v!=="g")?((id&&/^b\d+$/.test(id))?id:((aud.v==="f"||LK_M)?(LKM[text]||null):null)):null;
   if(lid)return "audio/"+aud.v+"l/"+lid+".mp3";
   return id?("audio/"+aud.v+(chunked?"c":"")+"/"+id+".mp3"):null;
