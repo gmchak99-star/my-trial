@@ -56,7 +56,7 @@ button[aria-pressed=true]{border-color:var(--ac);color:var(--ac);font-weight:600
 <script>
 let C=[];
 const $=id=>document.getElementById(id),au=new Audio();
-const RATE=22050,SILENT='data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
+const RATE=16000,SILENT='data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
 let c=0,D=[],i=0,sp=1,gap=2,hk=false,he=false,rep=false,times=100,done=0,run=0,on=false,paused=false,unlocked=false,marks=[],peek={},wake=null;
 const at=[0,0,0,0];
 const slot=x=>'abcd'.indexOf(x.dir);
@@ -95,12 +95,12 @@ function item(cn,n){
 let S=null,NS=null,wait=false;
 async function seg(cn,n,r,my){
   const R=rep?times:1,es=[],ch=[];let k=n,rr=r,len=0,end=false;
-  while(len<RATE*300){
+  while(len<RATE*1800){
     const it=await item(cn,k);if(my!==run)throw 0;
     es.push({k,rr,t:len/RATE,m:it.marks});ch.push(...it.chunks);len+=it.len;
     if(++rr>=R){rr=0;if(++k>=C[cn].d.length){end=true;break}}
   }
-  return {url:URL.createObjectURL(wav(ch,len)),es,end,nk:k,nr:rr};
+  return {url:URL.createObjectURL(wav(ch,len)),es,end,nk:k,nr:rr,dur:len/RATE,pre:false};
 }
 function show(){
   at[slot(C[c])]=i;$('title').textContent=C[c].title;$('no').textContent=(D[i][4]?'Day '+D[i][4]+' · ':'')+(i+1)+' / '+D.length;
@@ -115,9 +115,13 @@ function show(){
 }
 function sync(){const el=$('list').children[i];if(el)scrollBy({top:el.getBoundingClientRect().top-document.querySelector('.top').offsetHeight-6,behavior:document.hidden?'auto':'smooth'})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&on)sync()});
+function pre(my){
+  const s=S;if(!s||s.pre||s.end)return;s.pre=true;
+  seg(c,s.nk,s.nr,my).then(v=>{if(my!==run){URL.revokeObjectURL(v.url);return}if(wait)cur(v,my);else NS=v}).catch(()=>{s.pre=false});
+}
 function label(){
   if(!on||!S)return;
-  const t=au.currentTime;let e=S.es[0];
+  const t=au.currentTime;if(t>S.dur*.4)pre(run);let e=S.es[0];
   for(const q of S.es){if(q.t<=t+.02)e=q;else break}
   if(e.k!==i||e.rr!==done){
     i=e.k;done=e.rr;peek={};show();sync();
@@ -134,9 +138,7 @@ function cur(s,my){
   au.defaultPlaybackRate=sp;au.src=s.url;au.playbackRate=sp;
   au.play().catch(()=>{if(my===run)fail()});
   if(old)URL.revokeObjectURL(old.url);
-  NS=null;
-  if(!s.end)seg(c,s.nk,s.nr,my).then(v=>{if(my!==run){URL.revokeObjectURL(v.url);return}if(wait)cur(v,my);else NS=v}).catch(()=>{});
-  label();
+  NS=null;label();
 }
 function play(keep){
   stop();const my=run;on=true;if(!keep)done=0;$('play').textContent='정지';sync();
