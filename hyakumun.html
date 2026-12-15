@@ -66,7 +66,7 @@ const raw={},built=new Map();
 const path=(x,n)=>x.dir+'/'+String(x.d[n][4]||n+1).padStart(3,'0')+'.mp3';
 function decode(p){
   if(raw[p])return raw[p];
-  const keys=Object.keys(raw);if(keys.length>6)delete raw[keys[0]];
+  const keys=Object.keys(raw);if(keys.length>40)delete raw[keys[0]];
   const P=packs[p[0]],f=P&&P.files[p];
   return raw[p]=(f?P.blob.slice(P.base+f[0],P.base+f[0]+f[1]).arrayBuffer():Promise.reject(0)).then(b=>new Promise((ok,no)=>new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,RATE).decodeAudioData(b,ok,no))).catch(e=>{delete raw[p];throw e});
 }
@@ -76,7 +76,8 @@ function wav(chunks,len){
   let o=44;for(const [data,gapLen] of chunks){for(let k=0;k<data.length;k++,o+=2)v.setInt16(o,Math.max(-1,Math.min(1,data[k]))*32767,true);o+=gapLen*2}
   return new Blob([v],{type:'audio/wav'});
 }
-function build(cn,n){
+const build=(cn,n)=>item(cn,n);
+function item(cn,n){
   const x=C[cn],key=[cn,n,gap,sp].join();
   if(built.has(key))return built.get(key);
   const job=decode(path(x,n)).then(buf=>{
@@ -84,12 +85,22 @@ function build(cn,n){
     const parts=(k?[['한글 설명',k]]:[]).concat(e.map((s,j)=>[e.length>1?'영어 '+(j+1)+' / '+e.length:'영어',s]));
     const pause=Math.round(gap*sp*RATE);let len=0;const chunks=[],m=[];
     for(const [label,[a,b]] of parts){const d=all.subarray(Math.floor(a*RATE),Math.min(all.length,Math.ceil(b*RATE)));m.push([len/RATE,label]);chunks.push([d,pause]);len+=d.length+pause}
-    return {url:URL.createObjectURL(wav(chunks,len)),marks:m,ready:true};
+    return {chunks,len,marks:m};
   });
-  job.then(v=>job.value=v,()=>built.delete(key));
+  job.catch(()=>built.delete(key));
   built.set(key,job);
-  if(built.size>8){const [old,j]=built.entries().next().value;built.delete(old);j.then(v=>{if(au.src!==v.url)URL.revokeObjectURL(v.url)},()=>{})}
+  if(built.size>60)built.delete(built.keys().next().value);
   return job;
+}
+let S=null,NS=null,wait=false;
+async function seg(cn,n,r,my){
+  const R=rep?times:1,es=[],ch=[];let k=n,rr=r,len=0,end=false;
+  while(len<RATE*300){
+    const it=await item(cn,k);if(my!==run)throw 0;
+    es.push({k,rr,t:len/RATE,m:it.marks});ch.push(...it.chunks);len+=it.len;
+    if(++rr>=R){rr=0;if(++k>=C[cn].d.length){end=true;break}}
+  }
+  return {url:URL.createObjectURL(wav(ch,len)),es,end,nk:k,nr:rr};
 }
 function show(){
   at[slot(C[c])]=i;$('title').textContent=C[c].title;$('no').textContent=(D[i][4]?'Day '+D[i][4]+' · ':'')+(i+1)+' / '+D.length;
@@ -104,43 +115,53 @@ function show(){
 }
 function sync(){const el=$('list').children[i];if(el)scrollBy({top:el.getBoundingClientRect().top-document.querySelector('.top').offsetHeight-6,behavior:document.hidden?'auto':'smooth'})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&on)sync()});
-const label=()=>{if(!on)return;let t='';for(const [s,l] of marks)if(au.currentTime>=s-.05)t=l;$('st').textContent=(rep?'반복 '+(done+1)+' / '+times+' · ':'')+t};
-function stop(){run++;on=false;paused=false;au.pause();$('play').textContent='듣기';$('st').textContent=''}
-function fail(){stop();$('st').textContent='음성을 재생하지 못했어요. 듣기를 다시 눌러 주세요.'}
-function start(v,my){
-  if(my!==run)return;
-  marks=v.marks;au.defaultPlaybackRate=sp;au.src=v.url;au.playbackRate=sp;
-  au.play().catch(()=>{if(my===run)fail()});
-  label();build(c,(i+1)%D.length).catch(()=>{});
-  if('mediaSession' in navigator&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:D[i][1],artist:C[c].title});
+function label(){
+  if(!on||!S)return;
+  const t=au.currentTime;let e=S.es[0];
+  for(const q of S.es){if(q.t<=t+.02)e=q;else break}
+  if(e.k!==i||e.rr!==done){
+    i=e.k;done=e.rr;peek={};show();sync();
+    if('mediaSession' in navigator&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:D[i][1],artist:C[c].title});
+  }
+  let l='';for(const [s,lb] of e.m)if(t-e.t>=s-.05)l=lb;
+  $('st').textContent=(rep?'반복 '+(done+1)+' / '+times+' · ':'')+l;
 }
-function play(){
-  stop();const my=run;on=true;done=0;$('play').textContent='정지';sync();
+function stop(){run++;on=false;paused=false;wait=false;NS=null;au.pause();if(S){URL.revokeObjectURL(S.url);S=null}$('play').textContent='듣기';$('st').textContent=''}
+function fail(){stop();$('st').textContent='음성을 재생하지 못했어요. 듣기를 다시 눌러 주세요.'}
+function cur(s,my){
+  if(my!==run)return;
+  wait=false;const old=S;S=s;
+  au.defaultPlaybackRate=sp;au.src=s.url;au.playbackRate=sp;
+  au.play().catch(()=>{if(my===run)fail()});
+  if(old)URL.revokeObjectURL(old.url);
+  NS=null;
+  if(!s.end)seg(c,s.nk,s.nr,my).then(v=>{if(my!==run){URL.revokeObjectURL(v.url);return}if(wait)cur(v,my);else NS=v}).catch(()=>{});
+  label();
+}
+function play(keep){
+  stop();const my=run;on=true;if(!keep)done=0;$('play').textContent='정지';sync();
   if(!unlocked){au.src=SILENT;au.play().catch(()=>{});unlocked=true}
-  const job=build(c,i);
-  if(job.value)start(job.value,my);else job.then(v=>start(v,my),()=>{if(my===run)fail()});
+  seg(c,i,done,my).then(s=>cur(s,my)).catch(()=>{if(my===run)fail()});
 }
 au.ontimeupdate=label;
+au.onerror=()=>{if(on)fail()};
 au.onended=()=>{
   if(!on||au.src.startsWith('data:'))return;
-  if(rep&&++done<times){au.currentTime=0;au.play().catch(fail);return}
-  if(i>=D.length-1){stop();return}
-  i++;peek={};done=0;show();sync();
-  const my=run,job=build(c,i);
-  if(job.value)start(job.value,my);else job.then(v=>start(v,my),()=>{if(my===run)fail()});
+  if(!S||S.end){stop();return}
+  if(NS)cur(NS,run);else wait=true;
 };
-function go(n){const was=on;stop();i=(n+D.length)%D.length;peek={};show();sync();if(was)play()}
+function go(n){const was=on;stop();i=(n+D.length)%D.length;done=0;peek={};show();sync();if(was)play()}
 function list(){$('list').textContent='';D.forEach((d,n)=>{const b=document.createElement('button');b.textContent=(n+1)+'. '+d[1]+'\n'+d[0];b.onclick=()=>go(n);$('list').appendChild(b)})}
 function course(n){stop();c=n;D=C[c].d;i=Math.min(D.length-1,at[slot(C[c])]);peek={};list();show();scrollTo({top:0});build(c,i).catch(()=>{})}
 $('play').onclick=()=>on?stop():play();
 $('prev').onclick=()=>go(i-1);$('next').onclick=()=>go(i+1);
-const rebuild=()=>{show();if(on)play();else build(c,i).catch(()=>{})};
+const rebuild=()=>{show();if(on)play(true);else item(c,i).catch(()=>{})};
 const speed=v=>{sp=Math.min(2,Math.max(.5,Math.round((sp+v)*10)/10));rebuild()};
 $('sm').onclick=()=>speed(-.1);$('sf').onclick=()=>speed(.1);
 $('gap').onclick=()=>{gap=gap%3+1;rebuild()};
-$('rep').onclick=()=>{rep=!rep;done=0;show();label()};
-$('rm').onclick=()=>{times=Math.max(1,times<=10?times-1:times-10);show();label()};
-$('rp').onclick=()=>{times=Math.min(500,times<10?times+1:times+10);show();label()};
+$('rep').onclick=()=>{rep=!rep;done=0;show();if(on)play(true)};
+$('rm').onclick=()=>{times=Math.max(1,times<=10?times-1:times-10);show();if(on&&rep)play(true)};
+$('rp').onclick=()=>{times=Math.min(500,times<10?times+1:times+10);show();if(on&&rep)play(true)};
 $('hk').onclick=()=>{hk=!hk;peek={};$('hk').setAttribute('aria-pressed',hk);show()};
 $('he').onclick=()=>{he=!he;peek={};$('he').setAttribute('aria-pressed',he);show()};
 $('ko').onclick=()=>{peek.ko=!peek.ko;show()};$('en').onclick=()=>{peek.en=!peek.en;show()};
