@@ -30,7 +30,13 @@ button[aria-pressed=true]{border-color:var(--ac);color:var(--ac);font-weight:600
 #gap{flex:1.3}
 #sp{align-self:center;min-width:40px;text-align:center;font-size:14px}
 #hk[aria-pressed=true],#he[aria-pressed=true]{text-decoration:line-through}
-#save{flex:none;min-height:32px;padding:0 12px;font-size:13px}
+#save,#cbtn{flex:none;min-height:32px;padding:0 12px;font-size:13px}
+#cd{position:fixed;inset:0;z-index:8;background:var(--bg);overflow:auto}#cd[hidden]{display:none}
+.cw{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding:10px;box-sizing:border-box;gap:8px}
+.cbar{display:flex;gap:6px;align-items:center}.cbar span{flex:1;text-align:center;color:var(--sub);font-size:14px}.cbar button{flex:none;padding:0 12px;min-height:36px}
+.cface{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:18px;padding:12px 4px}
+#cko{font-size:24px;font-weight:600;line-height:1.5;white-space:pre-line}#cen{font-size:22px;font-weight:600;line-height:1.5;white-space:pre-line;color:var(--ac);min-height:70px}#cmeta{color:var(--sub);font-size:12px}
+.cbtm button{min-height:60px;font-size:16px}#cbad{color:#c0392b;border-color:#c0392b}
 #list button{white-space:pre-line!important;display:block;width:100%;text-align:left;margin-top:6px;padding:8px 10px;white-space:normal}
 #list button.on{border-color:var(--ac);color:var(--ac)}
 #dark{position:fixed;inset:0;background:#000;color:#555;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;font-size:14px}
@@ -43,7 +49,7 @@ button[aria-pressed=true]{border-color:var(--ac);color:var(--ac);font-weight:600
 <div id="load" class="card" hidden><b>음성 파일 불러오기</b><p>폰에 내려받은 「100문장_….pack」 파일을 골라 주세요. 여러 개를 한 번에 골라도 돼요.</p><input type="file" id="file" multiple><p id="lst"></p></div>
 <div class="top" id="top" hidden><div class="card">
 <div class="tabs" id="tabs"></div>
-<div class="head"><h1 id="title"></h1><span id="no"></span><button id="save">절전</button></div>
+<div class="head"><h1 id="title"></h1><span id="no"></span><button id="cbtn">카드</button><button id="save">절전</button></div>
 <div class="sent"><p id="ko"></p><p id="en"></p></div>
 <p id="st" aria-live="polite"></p>
 <div class="row"><button id="prev" aria-label="이전">←</button><button id="play">듣기</button><button id="next" aria-label="다음">→</button><button id="rm" aria-label="반복 횟수 줄이기">−</button><button id="rep" aria-pressed="false"></button><button id="rp" aria-label="반복 횟수 늘리기">+</button></div>
@@ -52,6 +58,10 @@ button[aria-pressed=true]{border-color:var(--ac);color:var(--ac);font-weight:600
 <div id="list"></div>
 <p style="text-align:center"><button id="again" style="flex:none;padding:0 14px">음성 파일 불러오기</button></p>
 </main>
+<div id="cd" hidden><div class="cw"><div class="cbar"><button id="cx">닫기</button><span id="cn"></span><button id="cshuf" aria-pressed="false">섞기</button><button id="conly" aria-pressed="false">틀린 것만</button></div>
+<div class="cface"><div id="cmeta"></div><p id="cko"></p><p id="cen"></p></div>
+<div class="row cbtm" id="creveal"><button id="cprev">←</button><button id="cshow" style="flex:3">영어 확인</button><button id="cnext">→</button></div>
+<div class="row cbtm" id="cjudge" hidden><button id="cbad">못 말했어요</button><button id="cok">말했어요</button><button id="chear">다시 듣기</button></div></div></div>
 <div id="dark" hidden><div id="dtx"></div><div>두 번 누르면 돌아가요</div></div>
 <script>
 let C=[];
@@ -167,6 +177,43 @@ $('rp').onclick=()=>{times=Math.min(500,times<10?times+1:times+10);show();if(on&
 $('hk').onclick=()=>{hk=!hk;peek={};$('hk').setAttribute('aria-pressed',hk);show()};
 $('he').onclick=()=>{he=!he;peek={};$('he').setAttribute('aria-pressed',he);show()};
 $('ko').onclick=()=>{peek.ko=!peek.ko;show()};$('en').onclick=()=>{peek.en=!peek.en;show()};
+
+const CK='bv100w';let wr={};try{wr=JSON.parse(localStorage.getItem(CK))||{}}catch(e){}
+const wsv=()=>{try{localStorage.setItem(CK,JSON.stringify(wr))}catch(e){}};
+let cl=[],cp=0,cs=false,shuf=false,only=false,ct=0;const ca=new Audio();let cu=null;
+const wk=()=>C[c].dir,ws=()=>new Set(wr[wk()]||[]);
+function cmake(){let a=[...Array(D.length).keys()];if(only){const w=ws();a=a.filter(x=>w.has(x))}
+  if(shuf)for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}
+  return a}
+function cview(){
+  const has=cl.length>0,x=cl[cp];
+  $('cn').textContent=has?(cp+1)+' / '+cl.length:'0 / 0';
+  $('cshuf').setAttribute('aria-pressed',shuf);$('conly').setAttribute('aria-pressed',only);
+  if(!has){$('cko').textContent='틀린 카드가 없어요.';$('cen').textContent='';$('cmeta').textContent='';$('creveal').hidden=true;$('cjudge').hidden=true;return}
+  $('cko').textContent=D[x][0];$('cen').textContent=cs?D[x][1]:'';
+  $('cmeta').textContent=(D[x][4]?'Day '+D[x][4]+' · ':'')+(x+1)+'번'+(ws().has(x)?' · 틀린 표시':'');
+  $('creveal').hidden=cs;$('cjudge').hidden=!cs;
+}
+function cstop(){ct++;ca.pause();if(cu){URL.revokeObjectURL(cu);cu=null}}
+async function chear(x){
+  cstop();const my=ct;
+  try{const it=await item(c,x);if(my!==ct)return;const ch=it.chunks.slice(D[x][2]?1:0);
+    let len=0;for(const q of ch)len+=q[0].length+q[1];
+    cu=URL.createObjectURL(wav(ch,len));ca.src=cu;ca.playbackRate=sp;await ca.play()}catch(e){}
+}
+function cgo(d){cstop();cp=(cp+d+cl.length)%cl.length;cs=false;cview()}
+function crebuild(){const x=cl[cp];cl=cmake();const k=cl.indexOf(x);cp=k<0?0:k;cs=false;cstop();cview()}
+$('cbtn').onclick=()=>{stop();only=false;cl=cmake();cp=Math.max(0,cl.indexOf(i));cs=false;$('cd').hidden=false;cview()};
+$('cx').onclick=()=>{cstop();if(cl.length){i=cl[cp];peek={};show();sync()}$('cd').hidden=true};
+$('cshuf').onclick=()=>{shuf=!shuf;crebuild()};
+$('conly').onclick=()=>{only=!only;const x=cl[cp];cl=cmake();cp=Math.max(0,cl.indexOf(x));cs=false;cstop();cview()};
+$('cshow').onclick=()=>{cs=true;cview();chear(cl[cp])};
+$('chear').onclick=()=>chear(cl[cp]);
+$('cprev').onclick=()=>cl.length&&cgo(-1);$('cnext').onclick=()=>cl.length&&cgo(1);
+const mark=bad=>{const s=ws(),x=cl[cp];bad?s.add(x):s.delete(x);wr[wk()]=[...s];wsv();
+  if(only&&!bad){cl.splice(cp,1);if(cp>=cl.length)cp=0;cs=false;cstop();cview();return}
+  cgo(1)};
+$('cbad').onclick=()=>mark(true);$('cok').onclick=()=>mark(false);
 const keep=async()=>{try{wake=await navigator.wakeLock.request('screen')}catch(e){}};
 $('save').onclick=()=>{$('dark').hidden=false;keep()};
 let tap=0;
