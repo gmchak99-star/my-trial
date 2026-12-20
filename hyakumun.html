@@ -62,6 +62,7 @@ button[aria-pressed=true]{border-color:var(--ac);color:var(--ac);font-weight:600
 </div></div>
 <div id="list"></div>
 <p style="text-align:center"><button id="again" style="flex:none;padding:0 14px">음성 파일 불러오기</button></p>
+<pre id="lg" style="font-size:11px;color:var(--sub);white-space:pre-wrap;margin:14px 0 0"></pre>
 </main>
 <div id="toc" hidden><div class="tw"><div class="tbar"><b>가브리엘 목차</b><button id="tx">닫기</button></div><div id="tlist"></div></div></div>
 <div id="cd" hidden><div class="cw"><div class="cbar"><button id="cx">닫기</button><span id="cn"></span><button id="cshuf" aria-pressed="false">섞기</button><button id="conly" aria-pressed="false">틀린 것만</button></div>
@@ -162,7 +163,26 @@ function play(keep){
   seg(c,i,done,my).then(s=>cur(s,my)).catch(()=>{if(my===run)fail()});
 }
 au.ontimeupdate=label;
-au.onerror=()=>{if(on)fail()};
+au.onerror=()=>{lg('error');if(on)fail()};
+let LG=[];try{LG=JSON.parse(localStorage.getItem('bvlog'))||[]}catch(e){}
+function lg(ev){
+  const d=new Date(),p=n=>String(n).padStart(2,'0');
+  LG.push(p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())+' '+ev+' '+Math.floor(au.currentTime/60)+':'+p(Math.floor(au.currentTime%60))+(document.hidden?' 숨김':'')+(on?'':' 정지상태'));
+  LG=LG.slice(-8);try{localStorage.setItem('bvlog',JSON.stringify(LG))}catch(e){}
+  $('lg').textContent=LG.length?'재생 기록(멈춤 원인 확인용)\n'+LG.join('\n'):'';
+}
+for(const ev of ['pause','stalled','waiting','suspend','emptied'])au.addEventListener(ev,()=>{if(on)lg(ev)});
+let rz=0;
+function resume(n){
+  clearTimeout(rz);
+  rz=setTimeout(()=>{
+    if(!on||paused||au.ended||!S||!au.paused)return;
+    au.play().then(()=>lg('자동재개 성공')).catch(()=>{lg('재개 실패 '+n);if(n<40)resume(n+1)});
+  },n?2000:500);
+}
+au.addEventListener('pause',()=>{if(!on||paused||au.ended||!S)return;lg('자동재개 시도');resume(0)});
+document.addEventListener('visibilitychange',()=>{if(on){lg(document.hidden?'화면꺼짐':'화면켜짐');if(!document.hidden&&au.paused&&!paused)au.play().catch(()=>{})}});
+$('lg').textContent=LG.length?'재생 기록(멈춤 원인 확인용)\n'+LG.join('\n'):'';
 au.onended=()=>{
   if(!on||au.src.startsWith('data:'))return;
   if(!S||S.end){stop();return}
