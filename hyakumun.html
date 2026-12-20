@@ -45,6 +45,7 @@ button[aria-pressed=true]{border-color:var(--ac);color:var(--ac);font-weight:600
 #list button.on{border-color:var(--ac);color:var(--ac)}
 #dark{position:fixed;inset:0;background:#000;color:#555;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;font-size:14px}
 #dark[hidden]{display:none}
+#dtx{font-size:13px}#dko{font-size:24px;line-height:1.5;color:#b5b5b5;white-space:pre-line}#den{font-size:32px;line-height:1.4;font-weight:600;color:#f0f0f0;white-space:pre-line}
 </style>
 </head>
 <body>
@@ -67,7 +68,7 @@ button[aria-pressed=true]{border-color:var(--ac);color:var(--ac);font-weight:600
 <div class="cface"><div id="cmeta"></div><p id="cko"></p><p id="cen"></p></div>
 <div class="row cbtm" id="creveal"><button id="cprev">←</button><button id="cshow" style="flex:3">영어 확인</button><button id="cnext">→</button></div>
 <div class="row cbtm" id="cjudge" hidden><button id="cbad">못 말했어요</button><button id="cok">말했어요</button><button id="chear">다시 듣기</button></div></div></div>
-<div id="dark" hidden><div id="dtx"></div><div>두 번 누르면 돌아가요</div></div>
+<div id="dark" hidden><div id="dtx"></div><div id="dko"></div><div id="den"></div><div>두 번 누르면 돌아가요</div></div>
 <script>
 let C=[];
 const $=id=>document.getElementById(id),au=new Audio();
@@ -124,7 +125,7 @@ function show(){
   $('en').textContent=he&&!peek.en?'• • •':D[i][1];
   $('sp').textContent=sp.toFixed(1)+'배';$('gap').textContent='쉼 '+gap+'초';
   $('rep').textContent='반복 '+times;$('rep').setAttribute('aria-pressed',rep);
-  $('tbtn').hidden=C[c].dir!=='d';$('dtx').textContent=C[c].title+' · '+(i+1)+' / '+D.length;
+  $('tbtn').hidden=C[c].dir!=='d';$('dtx').textContent=C[c].title+' · '+(i+1)+' / '+D.length;$('dko').textContent=hk?'':D[i][0];$('den').textContent=he?'':D[i][1];
   [...$('list').children].forEach((b,n)=>b.classList.toggle('on',n===i));
   save();
 }
