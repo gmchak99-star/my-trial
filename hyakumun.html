@@ -72,7 +72,8 @@ button[aria-pressed=true]{border-color:var(--ac);color:var(--ac);font-weight:600
 <div id="dark" hidden><div id="dtx"></div><div id="dko"></div><div id="den"></div><div>두 번 누르면 돌아가요</div></div>
 <script>
 let C=[];
-const $=id=>document.getElementById(id),au=new Audio();
+const $=id=>document.getElementById(id),A0=new Audio(),A1=new Audio();
+let au=A0;
 const RATE=16000,SILENT='data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
 let c=0,D=[],i=0,sp=1,gap=2,hk=false,he=false,rep=false,times=100,done=0,run=0,on=false,paused=false,unlocked=false,marks=[],peek={},wake=null;
 const at=[0,0,0,0];
@@ -117,7 +118,7 @@ async function seg(cn,n,r,my){
     es.push({k,rr,t:len/RATE,m:it.marks});ch.push(...it.chunks);len+=it.len;
     if(++rr>=R){rr=0;if(++k>=C[cn].d.length){end=true;break}}
   }
-  return {url:URL.createObjectURL(wav(ch,len)),es,end,nk:k,nr:rr,dur:len/RATE,pre:false};
+  return {url:URL.createObjectURL(wav(ch,len)),es,end,nk:k,nr:rr,dur:len/RATE,tail:gap*sp,pre:false};
 }
 function show(){
   at[slot(C[c])]=i;$('title').textContent=C[c].title;$('no').textContent=(D[i][4]?'Day '+D[i][4]+' · ':'')+(i+1)+' / '+D.length;
@@ -138,7 +139,9 @@ function pre(my){
 }
 function label(){
   if(!on||!S)return;
-  const t=au.currentTime;if(t>S.dur*.4)pre(run);let e=S.es[0];
+  const t=au.currentTime;if(t>1)pre(run);
+  if(NS&&t>=S.dur-S.tail+.1){lg('이음 전환');cur(NS,run);return}
+  let e=S.es[0];
   for(const q of S.es){if(q.t<=t+.02)e=q;else break}
   if(e.k!==i||e.rr!==done){
     i=e.k;done=e.rr;peek={};show();sync();
@@ -147,23 +150,22 @@ function label(){
   let l='';for(const [s,lb] of e.m)if(t-e.t>=s-.05)l=lb;
   $('st').textContent=(rep?'반복 '+(done+1)+' / '+times+' · ':'')+l;
 }
-function stop(){run++;on=false;paused=false;wait=false;NS=null;au.pause();if(S){URL.revokeObjectURL(S.url);S=null}$('play').textContent='듣기';$('st').textContent=''}
+function stop(){run++;on=false;paused=false;wait=false;NS=null;A0.pause();A1.pause();if(S){URL.revokeObjectURL(S.url);S=null}$('play').textContent='듣기';$('st').textContent=''}
 function fail(){stop();$('st').textContent='음성을 재생하지 못했어요. 듣기를 다시 눌러 주세요.'}
 function cur(s,my){
   if(my!==run)return;
-  wait=false;const old=S;S=s;
-  au.defaultPlaybackRate=sp;au.src=s.url;au.playbackRate=sp;
-  au.play().catch(()=>{if(my===run)fail()});
-  if(old)URL.revokeObjectURL(old.url);
+  wait=false;const old=S,oe=au,e=oe===A0?A1:A0;
+  S=s;au=e;
+  e.defaultPlaybackRate=sp;e.src=s.url;e.playbackRate=sp;
+  e.play().catch(()=>{if(my===run)fail()});
+  if(old)setTimeout(()=>{if(oe!==au)oe.pause();URL.revokeObjectURL(old.url)},1500);
   NS=null;label();
 }
 function play(keep){
   stop();const my=run;on=true;if(!keep)done=0;$('play').textContent='정지';sync();
-  if(!unlocked){au.src=SILENT;au.play().catch(()=>{});unlocked=true}
+  if(!unlocked){for(const e of [A0,A1]){e.src=SILENT;e.play().catch(()=>{})}unlocked=true}
   seg(c,i,done,my).then(s=>cur(s,my)).catch(()=>{if(my===run)fail()});
 }
-au.ontimeupdate=label;
-au.onerror=()=>{lg('error');if(on)fail()};
 let LG=[];try{LG=JSON.parse(localStorage.getItem('bvlog'))||[]}catch(e){}
 function lg(ev){
   const d=new Date(),p=n=>String(n).padStart(2,'0');
@@ -171,7 +173,6 @@ function lg(ev){
   LG=LG.slice(-8);try{localStorage.setItem('bvlog',JSON.stringify(LG))}catch(e){}
   $('lg').textContent=LG.length?'재생 기록(멈춤 원인 확인용)\n'+LG.join('\n'):'';
 }
-for(const ev of ['pause','stalled','waiting','suspend','emptied'])au.addEventListener(ev,()=>{if(on)lg(ev)});
 let rz=0;
 function resume(n){
   clearTimeout(rz);
@@ -180,14 +181,20 @@ function resume(n){
     au.play().then(()=>lg('자동재개 성공')).catch(()=>{lg('재개 실패 '+n);if(n<40)resume(n+1)});
   },n?2000:500);
 }
-au.addEventListener('pause',()=>{if(!on||paused||au.ended||!S)return;lg('자동재개 시도');resume(0)});
 document.addEventListener('visibilitychange',()=>{if(on){lg(document.hidden?'화면꺼짐':'화면켜짐');if(!document.hidden&&au.paused&&!paused)au.play().catch(()=>{})}});
 $('lg').textContent=LG.length?'재생 기록(멈춤 원인 확인용)\n'+LG.join('\n'):'';
-au.onended=()=>{
-  if(!on||au.src.startsWith('data:'))return;
-  if(!S||S.end){stop();return}
-  if(NS)cur(NS,run);else wait=true;
-};
+function wire(e){
+  e.ontimeupdate=()=>{if(e===au)label()};
+  e.onerror=()=>{if(e!==au)return;lg('error');if(on)fail()};
+  for(const ev of ['pause','stalled','waiting','suspend','emptied'])e.addEventListener(ev,()=>{if(e===au&&on)lg(ev)});
+  e.addEventListener('pause',()=>{if(e!==au||!on||paused||e.ended||!S)return;lg('자동재개 시도');resume(0)});
+  e.onended=()=>{
+    if(e!==au||!on||e.src.startsWith('data:'))return;
+    if(!S||S.end){stop();return}
+    if(NS)cur(NS,run);else wait=true;
+  };
+}
+wire(A0);wire(A1);
 function go(n){const was=on;stop();i=(n+D.length)%D.length;done=0;peek={};show();sync();if(was)play()}
 function list(){$('list').textContent='';D.forEach((d,n)=>{const b=document.createElement('button');b.textContent=(n+1)+'. '+d[1]+'\n'+d[0];b.onclick=()=>go(n);$('list').appendChild(b)})}
 function course(n){stop();c=n;D=C[c].d;i=Math.min(D.length-1,at[slot(C[c])]);peek={};list();show();scrollTo({top:0});build(c,i).catch(()=>{})}
