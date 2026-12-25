@@ -74,7 +74,7 @@ button[aria-pressed=true]{border-color:var(--ac);color:var(--ac);font-weight:600
 let C=[];
 const $=id=>document.getElementById(id),A0=new Audio(),A1=new Audio();
 let au=A0;
-const RATE=22050,SILENT='data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
+const RATE=32000,SILENT='data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
 let c=0,D=[],i=0,sp=1,gap=2,hk=false,he=false,rep=false,times=100,done=0,run=0,on=false,paused=false,unlocked=false,marks=[],peek={},wake=null;
 const at=[0,0,0,0];
 const slot=x=>'abcd'.indexOf(x.dir);
@@ -113,7 +113,7 @@ function item(cn,n){
 let S=null,NS=null,wait=false;
 async function seg(cn,n,r,my){
   const R=rep?times:1,es=[],ch=[];let k=n,rr=r,len=0,end=false;
-  while(len<RATE*1200){
+  while(len<RATE*600){
     const it=await item(cn,k);if(my!==run)throw 0;
     es.push({k,rr,t:len/RATE,m:it.marks});ch.push(...it.chunks);len+=it.len;
     if(++rr>=R){rr=0;if(++k>=C[cn].d.length){end=true;break}}
@@ -171,7 +171,7 @@ function lg(ev){
   const d=new Date(),p=n=>String(n).padStart(2,'0');
   LG.push(p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())+' '+ev+' '+Math.floor(au.currentTime/60)+':'+p(Math.floor(au.currentTime%60))+(document.hidden?' 숨김':'')+(on?'':' 정지상태'));
   LG=LG.slice(-8);try{localStorage.setItem('bvlog',JSON.stringify(LG))}catch(e){}
-  $('lg').textContent='재생 기록 · 빌드 1225-A · '+Math.round(RATE/1000)+'kHz\n'+LG.join('\n');
+  $('lg').textContent='재생 기록 · 빌드 1225-B · '+Math.round(RATE/1000)+'kHz\n'+LG.join('\n');
 }
 let rz=0;
 function resume(n){
@@ -182,7 +182,7 @@ function resume(n){
   },n?2000:500);
 }
 document.addEventListener('visibilitychange',()=>{if(on){lg(document.hidden?'화면꺼짐':'화면켜짐');if(!document.hidden&&au.paused&&!paused)au.play().catch(()=>{})}});
-$('lg').textContent='재생 기록 · 빌드 1225-A · '+Math.round(RATE/1000)+'kHz\n'+LG.join('\n');
+$('lg').textContent='재생 기록 · 빌드 1225-B · '+Math.round(RATE/1000)+'kHz\n'+LG.join('\n');
 function wire(e){
   e.ontimeupdate=()=>{if(e===au)label()};
   e.onerror=()=>{if(e!==au)return;lg('error');if(on)fail()};
