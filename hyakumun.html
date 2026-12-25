@@ -171,7 +171,7 @@ function lg(ev){
   const d=new Date(),p=n=>String(n).padStart(2,'0');
   LG.push(p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())+' '+ev+' '+Math.floor(au.currentTime/60)+':'+p(Math.floor(au.currentTime%60))+(document.hidden?' 숨김':'')+(on?'':' 정지상태'));
   LG=LG.slice(-8);try{localStorage.setItem('bvlog',JSON.stringify(LG))}catch(e){}
-  $('lg').textContent=LG.length?'재생 기록(멈춤 원인 확인용)\n'+LG.join('\n'):'';
+  $('lg').textContent='재생 기록 · 빌드 1225-A · '+Math.round(RATE/1000)+'kHz\n'+LG.join('\n');
 }
 let rz=0;
 function resume(n){
@@ -182,7 +182,7 @@ function resume(n){
   },n?2000:500);
 }
 document.addEventListener('visibilitychange',()=>{if(on){lg(document.hidden?'화면꺼짐':'화면켜짐');if(!document.hidden&&au.paused&&!paused)au.play().catch(()=>{})}});
-$('lg').textContent=LG.length?'재생 기록(멈춤 원인 확인용)\n'+LG.join('\n'):'';
+$('lg').textContent='재생 기록 · 빌드 1225-A · '+Math.round(RATE/1000)+'kHz\n'+LG.join('\n');
 function wire(e){
   e.ontimeupdate=()=>{if(e===au)label()};
   e.onerror=()=>{if(e!==au)return;lg('error');if(on)fail()};
