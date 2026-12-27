@@ -34,7 +34,8 @@ button[aria-pressed=true]{border-color:var(--ac);color:var(--ac);font-weight:600
 #toc{position:fixed;inset:0;z-index:8;background:var(--bg);overflow:auto}#toc[hidden]{display:none}
 .tw{max-width:560px;margin:0 auto;padding:0 10px 30px}.tbar{position:sticky;top:0;background:var(--bg);display:flex;gap:8px;align-items:center;padding:10px 0;z-index:1}.tbar b{flex:1;font-size:16px}.tbar button{flex:none;padding:0 14px;min-height:36px}
 .tch{margin:16px 0 6px;font-weight:700;color:var(--ac);font-size:15px}.td{display:flex;gap:6px;margin-top:6px}.td .tm{flex:1;text-align:left;padding:8px 10px;white-space:normal;line-height:1.4}.td .tm small{display:block;color:var(--sub);font-size:13px}.td .tc{flex:none;min-width:52px}.td.on .tm{border-color:var(--ac);color:var(--ac)}
-#save,#tbtn,#cbtn{flex:none;min-height:32px;padding:0 12px;font-size:13px}
+#save,#tbtn,#cbtn,#rvb,#bm{flex:1;min-height:38px;padding:0;font-size:13px}
+.head{flex-wrap:wrap;row-gap:6px}.head i{flex-basis:100%;height:0;margin-top:-6px}#bm{flex:1.6}
 #cd{position:fixed;inset:0;z-index:8;background:var(--bg);overflow:auto}#cd[hidden]{display:none}
 .cw{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding:10px;box-sizing:border-box;gap:8px}
 .cbar{display:flex;gap:6px;align-items:center}.cbar span{flex:1;text-align:center;color:var(--sub);font-size:14px}.cbar button{flex:none;padding:0 12px;min-height:36px}
@@ -54,7 +55,7 @@ button[aria-pressed=true]{border-color:var(--ac);color:var(--ac);font-weight:600
 <div id="load" class="card" hidden><b>음성 파일 불러오기</b><p>폰에 내려받은 「100문장_….pack」 파일을 골라 주세요. 여러 개를 한 번에 골라도 돼요.</p><input type="file" id="file" multiple><p id="lst"></p></div>
 <div class="top" id="top" hidden><div class="card">
 <div class="tabs" id="tabs"></div>
-<div class="head"><h1 id="title"></h1><span id="no"></span><button id="tbtn" hidden>목차</button><button id="cbtn">카드</button><button id="save">절전</button></div>
+<div class="head"><h1 id="title"></h1><span id="no"></span><i></i><button id="bm" aria-pressed="false">☆ 북마크</button><button id="rvb" aria-pressed="false">복습</button><button id="tbtn" hidden>목차</button><button id="cbtn">카드</button><button id="save">절전</button></div>
 <div class="sent"><p id="ko"></p><p id="en"></p></div>
 <p id="st" aria-live="polite"></p>
 <div class="row"><button id="prev" aria-label="이전">←</button><button id="play">듣기</button><button id="next" aria-label="다음">→</button><button id="rm" aria-label="반복 횟수 줄이기">−</button><button id="rep" aria-pressed="false"></button><button id="rp" aria-label="반복 횟수 늘리기">+</button></div>
@@ -65,7 +66,7 @@ button[aria-pressed=true]{border-color:var(--ac);color:var(--ac);font-weight:600
 <pre id="lg" style="font-size:11px;color:var(--sub);white-space:pre-wrap;margin:14px 0 0"></pre>
 </main>
 <div id="toc" hidden><div class="tw"><div class="tbar"><b>가브리엘 목차</b><button id="tx">닫기</button></div><div id="tlist"></div></div></div>
-<div id="cd" hidden><div class="cw"><div class="cbar"><button id="cx">닫기</button><span id="cn"></span><button id="cshuf" aria-pressed="false">섞기</button><button id="conly" aria-pressed="false">틀린 것만</button></div>
+<div id="cd" hidden><div class="cw"><div class="cbar"><button id="cx">닫기</button><span id="cn"></span><button id="cshuf" aria-pressed="false">섞기</button><button id="conly" aria-pressed="false">틀린 것만</button><button id="cbm" aria-pressed="false" aria-label="북마크">☆</button></div>
 <div class="cface"><div id="cmeta"></div><p id="cko"></p><p id="cen"></p></div>
 <div class="row cbtm" id="creveal"><button id="cprev">←</button><button id="cshow" style="flex:3">영어 확인</button><button id="cnext">→</button></div>
 <div class="row cbtm" id="cjudge" hidden><button id="cbad">못 말했어요</button><button id="cok">말했어요</button><button id="chear">다시 듣기</button></div></div></div>
@@ -81,6 +82,10 @@ const slot=x=>'abcd'.indexOf(x.dir);
 try{const s=JSON.parse(localStorage.getItem('bv100'));if(s){(s.at||[s.i]).forEach((v,n)=>at[n]=v|0);c=s.c|0;sp=+s.sp||1;gap=+s.gap||2;times=+s.times||100}}catch(e){}
 const save=()=>{try{localStorage.setItem('bv100',JSON.stringify({at,c,sp,gap,times}))}catch(e){}};
 const raw={},built=new Map();
+const BK='bv100b';let bk={};try{bk=JSON.parse(localStorage.getItem(BK))||{}}catch(e){}
+const marked=n=>(bk[C[c].dir]||[]).includes(n);
+let rv=null;
+const ids=()=>rv||[...D.keys()];
 const path=(x,n)=>x.dir+'/'+String(x.d[n][4]||n+1).padStart(3,'0')+'.mp3';
 function decode(p){
   if(raw[p])return raw[p];
@@ -91,7 +96,7 @@ function decode(p){
 function wav(chunks,len){
   const v=new DataView(new ArrayBuffer(44+len*2)),w=(o,s)=>[...s].forEach((ch,k)=>v.setUint8(o+k,ch.charCodeAt(0)));
   w(0,'RIFF');v.setUint32(4,36+len*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,RATE,true);v.setUint32(28,RATE*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,len*2,true);
-  let o=44;for(const [data,gapLen] of chunks){for(let k=0;k<data.length;k++,o+=2)v.setInt16(o,Math.max(-1,Math.min(1,data[k]))*32767,true);o+=gapLen*2}
+  let o=44;for(const [data,gapLen] of chunks){let pk=0;for(let k=0;k<data.length;k++)pk=Math.max(pk,Math.abs(data[k]));const g=pk>.97?.97/pk:1;for(let k=0;k<data.length;k++,o+=2)v.setInt16(o,data[k]*g*32767,true);o+=gapLen*2}
   return new Blob([v],{type:'audio/wav'});
 }
 const build=(cn,n)=>item(cn,n);
@@ -116,22 +121,23 @@ async function seg(cn,n,r,my){
   while(len<RATE*600){
     const it=await item(cn,k);if(my!==run)throw 0;
     es.push({k,rr,t:len/RATE,m:it.marks});ch.push(...it.chunks);len+=it.len;
-    if(++rr>=R){rr=0;if(++k>=C[cn].d.length){end=true;break}}
+    if(++rr>=R){rr=0;const nk=rv?rv[rv.indexOf(k)+1]:(k+1<C[cn].d.length?k+1:undefined);if(nk===undefined){end=true;break}k=nk}
   }
   return {url:URL.createObjectURL(wav(ch,len)),es,end,nk:k,nr:rr,dur:len/RATE,tail:gap*sp,pre:false};
 }
 function show(){
-  at[slot(C[c])]=i;$('title').textContent=C[c].title;$('no').textContent=(D[i][4]?'Day '+D[i][4]+' · ':'')+(i+1)+' / '+D.length;
+  if(!rv)at[slot(C[c])]=i;$('title').textContent=C[c].title;$('no').textContent=(rv?'★ '+(rv.indexOf(i)+1)+' / '+rv.length:(D[i][4]?'Day '+D[i][4]+' · ':'')+(i+1)+' / '+D.length);
+  $('bm').textContent=marked(i)?'★ 북마크됨':'☆ 북마크';$('bm').setAttribute('aria-pressed',marked(i));$('rvb').setAttribute('aria-pressed',!!rv);
   [...$('tabs').children].forEach((b,n)=>b.setAttribute('aria-pressed',n===c));
   $('ko').textContent=hk&&!peek.ko?'• • •':D[i][0];
   $('en').textContent=he&&!peek.en?'• • •':D[i][1];
   $('sp').textContent=sp.toFixed(1)+'배';$('gap').textContent='쉼 '+gap+'초';
   $('rep').textContent='반복 '+times;$('rep').setAttribute('aria-pressed',rep);
-  $('tbtn').hidden=C[c].dir!=='d';$('dtx').textContent=C[c].title+' · '+(i+1)+' / '+D.length;$('dko').textContent=hk?'':D[i][0];$('den').textContent=he?'':D[i][1];
-  [...$('list').children].forEach((b,n)=>b.classList.toggle('on',n===i));
+  $('tbtn').hidden=!!rv||C[c].dir!=='d';$('dtx').textContent=C[c].title+' · '+(rv?'복습 '+(rv.indexOf(i)+1)+' / '+rv.length:(i+1)+' / '+D.length);$('dko').textContent=hk?'':D[i][0];$('den').textContent=he?'':D[i][1];
+  [...$('list').children].forEach(b=>b.classList.toggle('on',+b.dataset.n===i));
   save();
 }
-function sync(){const el=$('list').children[i];if(el)scrollBy({top:el.getBoundingClientRect().top-document.querySelector('.top').offsetHeight-6,behavior:document.hidden?'auto':'smooth'})}
+function sync(){const el=$('list').querySelector('.on');if(el)scrollBy({top:el.getBoundingClientRect().top-document.querySelector('.top').offsetHeight-6,behavior:document.hidden?'auto':'smooth'})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&on)sync()});
 function pre(my){
   const s=S;if(!s||s.pre||s.end)return;s.pre=true;
@@ -171,7 +177,7 @@ function lg(ev){
   const d=new Date(),p=n=>String(n).padStart(2,'0');
   LG.push(p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())+' '+ev+' '+Math.floor(au.currentTime/60)+':'+p(Math.floor(au.currentTime%60))+(document.hidden?' 숨김':'')+(on?'':' 정지상태'));
   LG=LG.slice(-8);try{localStorage.setItem('bvlog',JSON.stringify(LG))}catch(e){}
-  $('lg').textContent='재생 기록 · 빌드 1225-B · '+Math.round(RATE/1000)+'kHz\n'+LG.join('\n');
+  $('lg').textContent='재생 기록 · 빌드 1227-D · '+Math.round(RATE/1000)+'kHz\n'+LG.join('\n');
 }
 let rz=0;
 function resume(n){
@@ -182,7 +188,7 @@ function resume(n){
   },n?2000:500);
 }
 document.addEventListener('visibilitychange',()=>{if(on){lg(document.hidden?'화면꺼짐':'화면켜짐');if(!document.hidden&&au.paused&&!paused)au.play().catch(()=>{})}});
-$('lg').textContent='재생 기록 · 빌드 1225-B · '+Math.round(RATE/1000)+'kHz\n'+LG.join('\n');
+$('lg').textContent='재생 기록 · 빌드 1227-D · '+Math.round(RATE/1000)+'kHz\n'+LG.join('\n');
 function wire(e){
   e.ontimeupdate=()=>{if(e===au)label()};
   e.onerror=()=>{if(e!==au)return;lg('error');if(on)fail()};
@@ -195,11 +201,27 @@ function wire(e){
   };
 }
 wire(A0);wire(A1);
-function go(n){const was=on;stop();i=(n+D.length)%D.length;done=0;peek={};show();sync();if(was)play()}
-function list(){$('list').textContent='';D.forEach((d,n)=>{const b=document.createElement('button');b.textContent=(n+1)+'. '+d[1]+'\n'+d[0];b.onclick=()=>go(n);$('list').appendChild(b)})}
-function course(n){stop();c=n;D=C[c].d;i=Math.min(D.length-1,at[slot(C[c])]);peek={};list();show();scrollTo({top:0});build(c,i).catch(()=>{})}
+function go(n){const was=on;stop();i=n;done=0;peek={};show();sync();if(was)play()}
+const step=d=>{const a=ids();go(a[(a.indexOf(i)+d+a.length)%a.length])};
+const row=(b,n)=>{b.textContent=(marked(n)?'★ ':'')+(n+1)+'. '+D[n][1]+'\n'+D[n][0]};
+function list(){$('list').textContent='';for(const n of ids()){const b=document.createElement('button');b.dataset.n=n;row(b,n);b.onclick=()=>go(n);$('list').appendChild(b)}}
+function toggleMark(n){
+  const s=new Set(bk[C[c].dir]||[]);s.has(n)?s.delete(n):s.add(n);bk[C[c].dir]=[...s];
+  try{localStorage.setItem(BK,JSON.stringify(bk))}catch(e){}
+  const b=$('list').querySelector('[data-n="'+n+'"]');if(b)row(b,n);
+  show();
+}
+function review(){
+  const a=rv?null:(bk[C[c].dir]||[]).filter(n=>n<D.length).sort((x,y)=>x-y);
+  stop();
+  if(a&&!a.length){$('st').textContent='☆ 북마크를 먼저 눌러 어려운 문장을 담아 주세요.';return}
+  rv=a;i=rv?(rv.includes(i)?i:rv[0]):Math.min(D.length-1,at[slot(C[c])]);
+  done=0;peek={};list();show();sync();
+}
+function course(n){stop();rv=null;c=n;D=C[c].d;i=Math.min(D.length-1,at[slot(C[c])]);peek={};list();show();scrollTo({top:0});build(c,i).catch(()=>{})}
 $('play').onclick=()=>on?stop():play();
-$('prev').onclick=()=>go(i-1);$('next').onclick=()=>go(i+1);
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+$('bm').onclick=()=>toggleMark(i);$('rvb').onclick=review;
 const rebuild=()=>{show();if(on)play(true);else item(c,i).catch(()=>{})};
 const speed=v=>{sp=Math.min(2,Math.max(.5,Math.round((sp+v)*10)/10));rebuild()};
 $('sm').onclick=()=>speed(-.1);$('sf').onclick=()=>speed(.1);
@@ -215,13 +237,14 @@ const CK='bv100w';let wr={};try{wr=JSON.parse(localStorage.getItem(CK))||{}}catc
 const wsv=()=>{try{localStorage.setItem(CK,JSON.stringify(wr))}catch(e){}};
 let cl=[],cp=0,cs=false,shuf=false,only=false,ct=0,cday=0;const ca=new Audio();let cu=null;
 const wk=()=>C[c].dir,ws=()=>new Set(wr[wk()]||[]);
-function cmake(){let a=[...Array(D.length).keys()];if(cday)a=a.filter(x=>D[x][4]===cday);if(only){const w=ws();a=a.filter(x=>w.has(x))}
+function cmake(){let a=[...ids()];if(cday)a=a.filter(x=>D[x][4]===cday);if(only){const w=ws();a=a.filter(x=>w.has(x))}
   if(shuf)for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}
   return a}
 function cview(){
   const has=cl.length>0,x=cl[cp];
   $('cn').textContent=(cday?'Day '+cday+' · ':'')+(has?(cp+1)+' / '+cl.length:'0 / 0');
   $('cshuf').setAttribute('aria-pressed',shuf);$('conly').setAttribute('aria-pressed',only);
+  $('cbm').hidden=!has;if(has){$('cbm').textContent=marked(x)?'★':'☆';$('cbm').setAttribute('aria-pressed',marked(x))}
   if(!has){$('cko').textContent='틀린 카드가 없어요.';$('cen').textContent='';$('cmeta').textContent='';$('creveal').hidden=true;$('cjudge').hidden=true;return}
   $('cko').textContent=D[x][0];$('cen').textContent=cs?D[x][1]:'';
   $('cmeta').textContent=(D[x][4]?'Day '+D[x][4]+' · ':'')+(x+1)+'번'+(ws().has(x)?' · 틀린 표시':'');
@@ -240,6 +263,7 @@ $('cbtn').onclick=()=>{stop();cday=0;only=false;cl=cmake();cp=Math.max(0,cl.inde
 $('cx').onclick=()=>{cstop();if(cl.length){i=cl[cp];peek={};show();sync()}$('cd').hidden=true};
 $('cshuf').onclick=()=>{shuf=!shuf;crebuild()};
 $('conly').onclick=()=>{only=!only;const x=cl[cp];cl=cmake();cp=Math.max(0,cl.indexOf(x));cs=false;cstop();cview()};
+$('cbm').onclick=()=>{toggleMark(cl[cp]);cview()};
 $('cshow').onclick=()=>{cs=true;cview();chear(cl[cp])};
 $('chear').onclick=()=>chear(cl[cp]);
 $('cprev').onclick=()=>cl.length&&cgo(-1);$('cnext').onclick=()=>cl.length&&cgo(1);
@@ -274,7 +298,7 @@ $('save').onclick=()=>{$('dark').hidden=false;keep()};
 let tap=0;
 $('dark').onclick=()=>{const t=Date.now();if(t-tap<600){$('dark').hidden=true;if(wake){wake.release().catch(()=>{});wake=null}}tap=t};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('dark').hidden)keep()});
-if('mediaSession' in navigator)for(const [k,f] of [['play',()=>{if(on&&paused){paused=false;au.play()}else if(!on)play()}],['pause',()=>{paused=true;au.pause()}],['previoustrack',()=>go(i-1)],['nexttrack',()=>go(i+1)]])try{navigator.mediaSession.setActionHandler(k,f)}catch(e){}
+if('mediaSession' in navigator)for(const [k,f] of [['play',()=>{if(on&&paused){paused=false;au.play()}else if(!on)play()}],['pause',()=>{paused=true;au.pause()}],['previoustrack',()=>step(-1)],['nexttrack',()=>step(1)]])try{navigator.mediaSession.setActionHandler(k,f)}catch(e){}
 const packs={};
 const DB=(()=>{let d;const open=()=>d||(d=new Promise((ok,no)=>{const r=indexedDB.open('hm_pack',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));
   const tx=async(m,f)=>{const db=await open();return new Promise((ok,no)=>{const t=db.transaction('kv',m),r=f(t.objectStore('kv'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)})};
@@ -286,6 +310,7 @@ async function parse(f){
   return{course:j.course,files:j.files,base:8+n,blob:f};
 }
 function mount(){
+  rv=null;
   const want=C[c]?C[c].dir:'abcd'[c];
   C=Object.keys(packs).sort().map(k=>packs[k].course);
   $('load').hidden=C.length>0;$('top').hidden=!C.length;$('again').hidden=!C.length;
